@@ -1,0 +1,174 @@
+{
+  "projectType": "saas",
+  "projectName": "AmbioSys",
+  "projectDescription": "Business process management system for Ambiotec S.A. with customer tracking, service requests, quotations, and AI-powered WhatsApp integration",
+  "theme": "maple",
+  "primaryColor": "#2E7D32",
+  "lightColor": "#66BB6A",
+  "darkColor": "#1B5E20",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker-setup",
+              "deployment/environment-variables",
+              "deployment/database-setup"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/customer-management",
+              "features/service-requests",
+              "features/quotations",
+              "features/credits-payments",
+              "features/whatsapp-bot",
+              "features/incidents",
+              "features/dashboard"
+            ]
+          },
+          {
+            "group": "User Management",
+            "pages": [
+              "user-management/authentication",
+              "user-management/roles-permissions",
+              "user-management/departments"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/overview",
+              "api/auth/login",
+              "api/auth/register"
+            ]
+          },
+          {
+            "group": "Customers",
+            "pages": [
+              "api/customers/list",
+              "api/customers/create",
+              "api/customers/update"
+            ]
+          },
+          {
+            "group": "Service Requests",
+            "pages": [
+              "api/service-requests/list",
+              "api/service-requests/create",
+              "api/service-requests/update"
+            ]
+          },
+          {
+            "group": "Quotations",
+            "pages": [
+              "api/quotations/list",
+              "api/quotations/create",
+              "api/quotations/followup"
+            ]
+          },
+          {
+            "group": "Credits & Payments",
+            "pages": [
+              "api/credits/list",
+              "api/payments/create",
+              "api/payments/list"
+            ]
+          },
+          {
+            "group": "WhatsApp",
+            "pages": [
+              "api/whatsapp/webhook",
+              "api/whatsapp/send-message"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "api/admin/users",
+              "api/admin/roles",
+              "api/admin/settings",
+              "api/admin/logs"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Database",
+        "groups": [
+          {
+            "group": "Schema",
+            "pages": [
+              "database/schema-overview",
+              "database/tables",
+              "database/stored-procedures"
+            ]
+          },
+          {
+            "group": "Migrations",
+            "pages": [
+              "database/migrations",
+              "database/seeding"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Customer and client management",
+    "Service request tracking with SLA policies",
+    "Quotation and sales line management",
+    "Credit and payment processing",
+    "AI-powered WhatsApp bot integration",
+    "Incident reporting and tracking",
+    "Real-time dashboard analytics",
+    "Role-based access control",
+    "Multi-department user management",
+    "Automated follow-up reminders",
+    "Document generation (PDF, Excel, DOCX)",
+    "Google OAuth integration"
+  ],
+  "publicApiSurface": [
+    "POST /api/login - User authentication",
+    "POST /api/register - User registration",
+    "GET /api/customer - List customers",
+    "POST /api/customer - Create customer",
+    "GET /api/serviceRequests - List service requests",
+    "POST /api/serviceRequests - Create service request",
+    "GET /api/quotations - List quotations",
+    "POST /api/quotations - Create quotation",
+    "GET /api/credits - List credits",
+    "POST /api/payments - Create payment",
+    "POST /api/whatsapp/webhook - WhatsApp webhook",
+    "GET /api/dashboard/stats - Dashboard statistics",
+    "GET /api/incidents - List incidents",
+    "POST /api/incidents - Create incident",
+    "GET /api/notifications - List notifications",
+    "GET /api/user - List users",
+    "POST /api/user - Create user",
+    "GET /api/roles - List roles",
+    "GET /api/permissions - List permissions",
+    "GET /api/modules - List system modules",
+    "GET /api/catalog - Get catalog data",
+    "GET /api/logs - System logs",
+    "GET /api-docs - Swagger API documentation"
+  ]
+}
