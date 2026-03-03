@@ -1,0 +1,296 @@
+---
+title: 'List Service Requests'
+api: 'POST /api/serviceRequests/getServiceRequests'
+description: 'Retrieve service requests with filtering options and enriched media files'
+---
+
+## Overview
+
+This endpoint retrieves service requests from the database with comprehensive filtering capabilities. Results include presigned URLs for media files and deactivation information when applicable.
+
+## Request Body
+
+<ParamField body="requestId" type="integer" optional>
+  Filter by specific request ID
+</ParamField>
+
+<ParamField body="requestuuId" type="string" optional>
+  Filter by request UUID
+</ParamField>
+
+<ParamField body="customer_id" type="integer" optional>
+  Filter by customer ID
+</ParamField>
+
+<ParamField body="service_type" type="integer" optional>
+  Filter by service type ID
+</ParamField>
+
+<ParamField body="delivery_year" type="integer" optional>
+  Filter by delivery year
+</ParamField>
+
+<ParamField body="delivery_month" type="integer" optional>
+  Filter by delivery month (1-12)
+</ParamField>
+
+<ParamField body="delivery_day" type="integer" optional>
+  Filter by delivery day (1-31)
+</ParamField>
+
+<ParamField body="created_year" type="integer" optional>
+  Filter by creation year
+</ParamField>
+
+<ParamField body="created_month" type="integer" optional>
+  Filter by creation month (1-12)
+</ParamField>
+
+<ParamField body="created_day" type="integer" optional>
+  Filter by creation day (1-31)
+</ParamField>
+
+<ParamField body="include_inactive" type="boolean" optional default="true">
+  Include deactivated requests (status = -1) in results
+</ParamField>
+
+<ParamField body="user_id" type="integer" optional>
+  Filter by assigned user/vendor ID
+</ParamField>
+
+## Response Fields
+
+<ResponseField name="success" type="boolean" required>
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="solicitudes" type="array" required>
+  Array of service request objects
+  
+  <ResponseField name="request_id" type="integer">
+    Unique request identifier
+  </ResponseField>
+  
+  <ResponseField name="request_uuid" type="string">
+    UUID for public-facing request tracking
+  </ResponseField>
+  
+  <ResponseField name="customer_id" type="integer">
+    Customer ID associated with the request
+  </ResponseField>
+  
+  <ResponseField name="contact_name" type="string">
+    Name of the applicant/contact person
+  </ResponseField>
+  
+  <ResponseField name="contact_email" type="string">
+    Email address for contact
+  </ResponseField>
+  
+  <ResponseField name="contact_phone" type="string">
+    Phone number for contact
+  </ResponseField>
+  
+  <ResponseField name="whatsapp" type="string">
+    WhatsApp number for contact
+  </ResponseField>
+  
+  <ResponseField name="service_type" type="integer">
+    Service type ID
+  </ResponseField>
+  
+  <ResponseField name="service_type_name" type="string">
+    Human-readable service type name
+  </ResponseField>
+  
+  <ResponseField name="current_status" type="integer">
+    Current status of the request
+    - `-1`: Deactivated
+    - `1`: Created/Pending
+    - `2`: Sent for review
+    - `3`: Approved by operations
+    - `8`: Rejected
+  </ResponseField>
+  
+  <ResponseField name="department_id" type="integer">
+    Department ID
+  </ResponseField>
+  
+  <ResponseField name="department_name" type="string">
+    Department name
+  </ResponseField>
+  
+  <ResponseField name="address" type="string">
+    Service delivery address
+  </ResponseField>
+  
+  <ResponseField name="requested_delivery_date" type="string">
+    Requested delivery date (ISO 8601 format)
+  </ResponseField>
+  
+  <ResponseField name="approved_delivery_date" type="string">
+    Approved delivery date by operations (ISO 8601 format)
+  </ResponseField>
+  
+  <ResponseField name="comments" type="string">
+    Additional comments or notes
+  </ResponseField>
+  
+  <ResponseField name="created_at" type="string">
+    Request creation timestamp (ISO 8601 format)
+  </ResponseField>
+  
+  <ResponseField name="created_by" type="integer">
+    User ID who created the request
+  </ResponseField>
+  
+  <ResponseField name="company_name" type="string">
+    Company name if applicable
+  </ResponseField>
+  
+  <ResponseField name="tax_id" type="string">
+    Tax ID (NIT) of the applicant
+  </ResponseField>
+  
+  <ResponseField name="media_files" type="array">
+    Array of media files associated with the request
+    
+    <ResponseField name="media_id" type="integer">
+      Media file ID
+    </ResponseField>
+    
+    <ResponseField name="file_name" type="string">
+      Original file name
+    </ResponseField>
+    
+    <ResponseField name="s3_bucket" type="string">
+      S3 bucket name
+    </ResponseField>
+    
+    <ResponseField name="s3_key" type="string">
+      S3 object key
+    </ResponseField>
+    
+    <ResponseField name="s3_url" type="string">
+      Public S3 URL
+    </ResponseField>
+    
+    <ResponseField name="presigned_url" type="string">
+      Presigned URL valid for 15 minutes (900 seconds)
+    </ResponseField>
+    
+    <ResponseField name="public_url" type="string">
+      Public URL for the media file
+    </ResponseField>
+    
+    <ResponseField name="content_type" type="string">
+      MIME type of the file
+    </ResponseField>
+    
+    <ResponseField name="file_size" type="integer">
+      File size in bytes
+    </ResponseField>
+  </ResponseField>
+  
+  <ResponseField name="deactivation_reason" type="string">
+    Reason for deactivation (only present when current_status = -1)
+  </ResponseField>
+  
+  <ResponseField name="deactivated_by" type="string">
+    User who deactivated the request (only present when current_status = -1)
+  </ResponseField>
+  
+  <ResponseField name="deactivated_at" type="string">
+    Deactivation timestamp (only present when current_status = -1)
+  </ResponseField>
+</ResponseField>
+
+## Status Lifecycle
+
+Service requests follow this status lifecycle:
+
+1. **Status 1 (Created)**: Initial state when request is created
+2. **Status 2 (Sent for Review)**: Vendor sends request to operations for availability review
+3. **Status 3 (Approved)**: Operations approves request and sets delivery date
+4. **Status 8 (Rejected)**: Request is rejected by client or operations
+5. **Status -1 (Deactivated)**: Request is soft-deleted/deactivated
+
+## Example Request
+
+```bash
+curl -X POST https://api.ambiotec-sa.com/api/serviceRequests/getServiceRequests \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "service_type": 1,
+    "delivery_year": 2026,
+    "delivery_month": 3,
+    "include_inactive": false
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "success": true,
+  "solicitudes": [
+    {
+      "request_id": 12345,
+      "request_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "customer_id": 789,
+      "contact_name": "Juan Pérez",
+      "contact_email": "juan.perez@example.com",
+      "contact_phone": "+502 2345-6789",
+      "whatsapp": "+502 5555-1234",
+      "service_type": 1,
+      "service_type_name": "PTAR Installation",
+      "current_status": 3,
+      "department_id": 5,
+      "department_name": "Guatemala",
+      "address": "1a Calle 2-34 Zona 10, Guatemala",
+      "requested_delivery_date": "2026-04-15T00:00:00Z",
+      "approved_delivery_date": "2026-04-18T00:00:00Z",
+      "comments": "Urgent installation required",
+      "created_at": "2026-03-01T14:30:00Z",
+      "created_by": 42,
+      "company_name": "Acme Corp",
+      "tax_id": "12345678-9",
+      "media_files": [
+        {
+          "media_id": 567,
+          "file_name": "site_photo.jpg",
+          "s3_bucket": "ambiotec-media",
+          "s3_key": "quotations/12345/mediosynotas/20260301-143000-0.jpg",
+          "s3_url": "https://s3.amazonaws.com/ambiotec-media/quotations/12345/mediosynotas/20260301-143000-0.jpg",
+          "presigned_url": "https://s3.amazonaws.com/ambiotec-media/quotations/12345/mediosynotas/20260301-143000-0.jpg?X-Amz-Algorithm=...",
+          "public_url": "https://s3.amazonaws.com/ambiotec-media/quotations/12345/mediosynotas/20260301-143000-0.jpg",
+          "content_type": "image/jpeg",
+          "file_size": 245678
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### 500 Internal Server Error
+
+```json
+{
+  "error": "Error al obtener las solicitudes de servicio"
+}
+```
+
+## Notes
+
+- Media file presigned URLs are valid for **15 minutes (900 seconds)**
+- The endpoint uses a database function `fn_get_service_requests` for filtering
+- When `include_inactive` is true, deactivated requests (status = -1) will include additional fields: `deactivation_reason`, `deactivated_by`, and `deactivated_at`
+- All date fields are returned in ISO 8601 format

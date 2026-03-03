@@ -1,0 +1,332 @@
+---
+title: "Service Requests"
+description: "Create and manage service requests from initial contact to delivery"
+icon: "clipboard-check"
+---
+
+## Overview
+
+Service Requests are the core workflow in AmbioSys, tracking the entire lifecycle from customer inquiry to service delivery. The system handles request creation, vendor assignment, quotation generation, and service scheduling.
+
+<CardGroup cols={2}>
+  <Card title="Request Creation" icon="plus-circle">
+    Create requests from customer inquiries via web forms or manual entry
+  </Card>
+  <Card title="Automatic Assignment" icon="user-check">
+    Round-robin vendor assignment based on service lines
+  </Card>
+  <Card title="Status Tracking" icon="list-check">
+    Monitor requests through multiple workflow stages
+  </Card>
+  <Card title="Media Attachments" icon="paperclip">
+    Upload photos, documents, and site information
+  </Card>
+</CardGroup>
+
+---
+
+## Request Lifecycle
+
+```mermaid
+graph LR
+    A[New Request] --> B[Assigned to Vendor]
+    B --> C[Vendor Confirms]
+    C --> D[Operations Reviews]
+    D --> E[Approved & Scheduled]
+    E --> F[Service Delivered]
+    F --> G[Completed]
+```
+
+<Steps>
+  <Step title="Status 0: New Request">
+    Request created but not yet assigned to a vendor. Customer receives confirmation.
+  </Step>
+  
+  <Step title="Status 1: Assigned to Vendor">
+    System automatically assigns to next available vendor in the service line. Vendor receives notification via email and WhatsApp.
+  </Step>
+  
+  <Step title="Status 2: Vendor Confirmed">
+    Vendor reviews details and sends to operations for availability check.
+  </Step>
+  
+  <Step title="Status 3: Operations Approved">
+    Operations team confirms availability and schedules delivery date.
+  </Step>
+  
+  <Step title="Status 4-6: Service Execution">
+    Service is delivered according to schedule.
+  </Step>
+</Steps>
+
+---
+
+## Creating a Service Request
+
+### From Web Form (Customer-Facing)
+
+Customers can submit requests through a public form:
+
+<Accordion title="Required Information">
+  - **Applicant name**: Contact person
+  - **Service type**: Selected from available services
+  - **Address**: Delivery or service location with Google Maps integration
+  - **Contact phone or WhatsApp**: At least one required
+  - **Email**: For quotation delivery
+  - **Department**: Geographic region
+  - **Requested delivery date**: When customer needs the service
+  - **Comments**: Additional details or special requirements
+</Accordion>
+
+### Manual Creation (Internal Staff)
+
+<Steps>
+  <Step title="Access Service Requests">
+    Navigate to Service Requests from the main menu.
+  </Step>
+  
+  <Step title="Click 'New Request'">
+    Start the request creation form.
+  </Step>
+  
+  <Step title="Enter Customer Details">
+    - Select existing customer or create new one
+    - Enter contact information
+    - Specify billing details (company name, NIT)
+  </Step>
+  
+  <Step title="Service Details">
+    - Choose service type (PTAR, fumigation, etc.)
+    - Enter address with geolocation
+    - Set requested delivery date
+    - Add comments
+  </Step>
+  
+  <Step title="Optional: Manual Vendor Assignment">
+    Override automatic assignment by selecting a specific vendor.
+  </Step>
+  
+  <Step title="Save and Notify">
+    System creates request, assigns vendor, and sends notifications.
+  </Step>
+</Steps>
+
+---
+
+## Vendor Assignment
+
+### Automatic Assignment
+
+The system uses round-robin logic to distribute requests fairly:
+
+<Accordion title="How It Works">
+  1. System identifies the service line based on service type
+  2. Retrieves all active vendors in that sales line
+  3. Assigns to the vendor with fewest current assignments
+  4. Sends notification via email, WhatsApp, and in-app
+</Accordion>
+
+### Manual Reassignment
+
+Operations or managers can reassign requests:
+
+<Steps>
+  <Step title="View Request Details">
+    Open the service request detail page.
+  </Step>
+  
+  <Step title="Click 'Reassign'">
+    Access the vendor reassignment dialog.
+  </Step>
+  
+  <Step title="Select New Vendor">
+    Choose from eligible vendors in the same service line.
+  </Step>
+  
+  <Step title="Add Reason">
+    Document why the reassignment is necessary.
+  </Step>
+  
+  <Step title="Confirm">
+    Both vendors (old and new) receive notifications about the change.
+  </Step>
+</Steps>
+
+<Warning>
+  Frequent reassignments may indicate workload imbalance. Use reports to monitor distribution.
+</Warning>
+
+---
+
+## Special Workflows
+
+### PTAR Service Form
+
+For wastewater treatment plant (PTAR) services, additional technical information is required:
+
+<Accordion title="Send PTAR Form to Customer">
+  1. Open the service request
+  2. Click "Send PTAR Form"
+  3. Choose delivery method: email, WhatsApp, or both
+  4. Customer receives a link to complete the technical questionnaire
+  5. Form data is automatically attached to the request
+</Accordion>
+
+### Return to Vendor
+
+Operations can return a request to the vendor for corrections:
+
+<Steps>
+  <Step title="Click 'Return to Vendor'">
+    In the operations review screen.
+  </Step>
+  
+  <Step title="Specify Reason">
+    Explain what needs to be corrected (e.g., incorrect address, missing NIT).
+  </Step>
+  
+  <Step title="Submit">
+    Vendor receives notification with the correction instructions.
+  </Step>
+  
+  <Step title="Vendor Updates">
+    Vendor makes corrections and resubmits for review.
+  </Step>
+</Steps>
+
+---
+
+## Media Files and Attachments
+
+<CardGroup cols={2}>
+  <Card title="Upload Photos" icon="camera">
+    Attach site photos, damage evidence, or reference images
+  </Card>
+  <Card title="Documents" icon="file-pdf">
+    Upload contracts, permits, or technical specifications
+  </Card>
+</CardGroup>
+
+Files are stored in S3 with automatic presigned URLs for secure access.
+
+```javascript Upload endpoint
+POST /api/serviceRequests/:id/media
+Content-Type: multipart/form-data
+
+Fields:
+  - files: [File, File, ...]
+  - description: "Site photos from inspection"
+```
+
+---
+
+## Deactivating Requests
+
+Cancel or reject requests that cannot be fulfilled:
+
+<Steps>
+  <Step title="Open Request">
+    Navigate to the request detail page.
+  </Step>
+  
+  <Step title="Click 'Deactivate'">
+    This option is available to managers and operations staff.
+  </Step>
+  
+  <Step title="Enter Reason">
+    Document why the request is being cancelled (e.g., customer withdrew, out of service area).
+  </Step>
+  
+  <Step title="Confirm">
+    Request status changes to -1 (deactivated) and is hidden from active lists.
+  </Step>
+</Steps>
+
+<Note>
+  Deactivated requests are retained for reporting and audit purposes. Use filters to view them if needed.
+</Note>
+
+---
+
+## Notifications
+
+The system sends automatic notifications at key stages:
+
+<AccordionGroup>
+  <Accordion title="Customer Notifications">
+    - **Request received**: Confirmation with request number
+    - **Quotation sent**: PDF quotation via email/WhatsApp
+    - **Service scheduled**: Confirmation of delivery date
+  </Accordion>
+  
+  <Accordion title="Vendor Notifications">
+    - **New assignment**: Request details via email and WhatsApp
+    - **Request returned**: Corrections needed with specific instructions
+    - **Operations approved**: Service date confirmed
+  </Accordion>
+  
+  <Accordion title="Operations Notifications">
+    - **Vendor submitted**: Request ready for availability review
+    - **Customer follow-up**: Reminders for pending confirmations
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## API Reference
+
+<CodeGroup>
+```javascript Get Requests
+POST /api/serviceRequests/getServiceRequests
+{
+  "service_type": "PTAR",
+  "delivery_year": 2024,
+  "include_inactive": false,
+  "user_id": 123
+}
+```
+
+```javascript Create Request
+POST /api/serviceRequests/createServiceRequest
+{
+  "customer_id": 456,
+  "applicant_name": "John Doe",
+  "service_type": "fumigation",
+  "address": "123 Main St",
+  "email": "john@example.com",
+  "whatsapp": "+50212345678",
+  "department": "Guatemala",
+  "requested_delivery_date": "2024-12-15",
+  "comments": "Urgent service needed"
+}
+```
+
+```javascript Update Status
+POST /api/serviceRequests/saveDataServiceRequest
+{
+  "request_id": 789,
+  "data": {
+    "status": 2,
+    "vendor_notes": "Customer confirmed address"
+  },
+  "changed_by": 123,
+  "change_reason": "Vendor confirmation"
+}
+```
+</CodeGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Quotations" icon="file-invoice-dollar" href="/features/quotations">
+    Generate quotations from approved requests
+  </Card>
+  <Card title="WhatsApp Bot" icon="message" href="/features/whatsapp-bot">
+    Communicate with customers via WhatsApp
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    Monitor request metrics and KPIs
+  </Card>
+</CardGroup>

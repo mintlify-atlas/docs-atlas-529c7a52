@@ -1,0 +1,371 @@
+---
+title: "Incidents"
+description: "Report and track security incidents and system issues"
+icon: "triangle-exclamation"
+---
+
+## Overview
+
+The Incidents module provides a secure way to report and track sensitive situations including extortion attempts, system errors, and operational issues. It ensures proper documentation and notification of relevant personnel.
+
+<CardGroup cols={2}>
+  <Card title="Extortion Reporting" icon="shield-halved">
+    Confidential reporting of security threats
+  </Card>
+  <Card title="System Issues" icon="bug">
+    Report errors and technical problems
+  </Card>
+  <Card title="Automatic Notifications" icon="bell">
+    Alerts sent to security and management teams
+  </Card>
+  <Card title="Audit Trail" icon="clock-rotate-left">
+    Complete history of all incident reports
+  </Card>
+</CardGroup>
+
+---
+
+## Incident Types
+
+<AccordionGroup>
+  <Accordion title="Extortion Incidents">
+    Reports of extortion attempts, threats, or security concerns related to operations.
+    
+    **Purpose**: Allow employees to confidentially report dangerous situations.
+    
+    **Automatic Actions**:
+    - Creates incident record in database
+    - Notifies security team immediately
+    - Does NOT send any confirmation to reporter (for safety)
+  </Accordion>
+  
+  <Accordion title="System Issues">
+    Technical problems, errors, or bugs encountered in the platform.
+    
+    **Purpose**: Help IT team identify and fix system issues.
+    
+    **Automatic Actions**:
+    - Creates case in system reports table
+    - Sends notification to IT team and management
+    - Includes page URL and user information
+    - Reporter receives confirmation email
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Reporting an Extortion Incident
+
+<Warning>
+  This feature is for serious security situations. All reports are treated as confidential and reviewed immediately by the security team.
+</Warning>
+
+<Steps>
+  <Step title="Access Incident Form">
+    Navigate to the incident reporting page or use the quick-access link provided by management.
+  </Step>
+  
+  <Step title="Enter Incident Details">
+    Provide as much information as safely possible:
+    - Date and time of incident
+    - Location or route affected
+    - Description of threat or situation
+    - Any identifying information about perpetrators
+    - Vehicle details (if applicable)
+  </Step>
+  
+  <Step title="Submit Report">
+    Click "Submit" to send the report securely.
+  </Step>
+  
+  <Step title="No Confirmation">
+    For safety reasons, no confirmation message or email is sent. Your report has been received and will be reviewed immediately.
+  </Step>
+</Steps>
+
+<CodeGroup>
+```json Request body
+POST /api/incidents/create
+{
+  "incident_date": "2024-11-20T10:30:00Z",
+  "location": "Route to Zone 12",
+  "description": "Vehicle followed service truck",
+  "vehicle_details": "White pickup, no plates visible",
+  "route_id": 15,
+  "reporter_notes": "Additional context"
+}
+```
+
+```json Response
+{
+  "success": true,
+  "incident": {
+    "incident_id": 123,
+    "status": "pending_review",
+    "reported_at": "2024-11-20T10:35:00Z"
+  }
+}
+```
+</CodeGroup>
+
+<Note>
+  Incident data is stored with restricted access. Only authorized security personnel can view reports.
+</Note>
+
+---
+
+## Reporting a System Issue
+
+Help improve the platform by reporting bugs or errors:
+
+<Steps>
+  <Step title="Encounter an Error">
+    When you see an error page (403, 404, 500) or experience unexpected behavior.
+  </Step>
+  
+  <Step title="Click 'Report Issue'">
+    Most error pages include a "Report this issue" button.
+  </Step>
+  
+  <Step title="Describe the Problem">
+    - What were you trying to do?
+    - What happened instead?
+    - Any error messages shown?
+    
+    The system automatically captures:
+    - Page URL
+    - Your user ID and name
+    - Browser information
+    - Timestamp
+  </Step>
+  
+  <Step title="Add Contact Info (Optional)">
+    Provide phone or email if you want follow-up.
+  </Step>
+  
+  <Step title="Submit">
+    IT team receives immediate notification.
+  </Step>
+</Steps>
+
+<CodeGroup>
+```javascript Report from error page
+POST /api/incidents/report-system
+{
+  "page_url": "https://app.ambiosys.com/quotations/123",
+  "description": "Getting 500 error when trying to finalize quotation",
+  "reporter_user_id": 45,
+  "reporter_user_nombre": "John Doe",
+  "reporter_celular": "+50212345678",
+  "reporter_email": "john@example.com",
+  "metadata": {
+    "error_code": "500",
+    "action_attempted": "finalize_quotation",
+    "browser": "Chrome 119.0"
+  }
+}
+```
+
+```json Response
+{
+  "success": true,
+  "result": {
+    "case_id": 456,
+    "status": "pending_investigation",
+    "reported_at": "2024-11-20T14:22:00Z",
+    "assigned_to": "IT Team"
+  }
+}
+```
+</CodeGroup>
+
+---
+
+## Viewing Incidents (Internal)
+
+Authorized personnel can view incident reports:
+
+<Accordion title="List All Incidents">
+  ```javascript
+  GET /api/incidents/incidents
+  ```
+  
+  Returns chronological list of all incidents with:
+  - Incident ID and type
+  - Report date/time
+  - Status (pending_review, investigating, resolved)
+  - Brief description
+</Accordion>
+
+<Accordion title="Incident Detail">
+  Access full incident details including:
+  - Complete description
+  - Location and time information
+  - Reporter information (if not anonymous)
+  - Attached evidence or documents
+  - Action taken log
+  - Resolution notes
+</Accordion>
+
+<Warning>
+  Access to incident reports is restricted based on user roles. Unauthorized access attempts are logged.
+</Warning>
+
+---
+
+## Notifications
+
+Incidents trigger automatic notifications to appropriate teams:
+
+<AccordionGroup>
+  <Accordion title="Extortion Incidents">
+    **Recipients**: Security team, management
+    
+    **Channels**: 
+    - Email (urgent flag)
+    - SMS/WhatsApp to security chief
+    - In-app notification
+    
+    **Information Shared**:
+    - Incident summary
+    - Location and time
+    - Severity level
+    - Link to full report (secure)
+  </Accordion>
+  
+  <Accordion title="System Issues">
+    **Recipients**: IT team (systems@ambiotec-sa.com), management
+    
+    **Channels**:
+    - Email
+    - In-app notification
+    
+    **Information Shared**:
+    - Error description
+    - Page URL where error occurred
+    - Reporter contact information
+    - Technical metadata (browser, timestamp)
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Incident Lifecycle
+
+```mermaid
+graph LR
+    A[Reported] --> B[Pending Review]
+    B --> C[Investigating]
+    C --> D{Resolution}
+    D -->|Action Taken| E[Resolved]
+    D -->|False Report| F[Dismissed]
+    D -->|Needs Escalation| G[Escalated]
+```
+
+<Steps>
+  <Step title="Reported">
+    Incident is submitted and logged.
+  </Step>
+  
+  <Step title="Pending Review">
+    Awaiting initial assessment by security or IT team.
+  </Step>
+  
+  <Step title="Investigating">
+    Team is actively reviewing and gathering information.
+  </Step>
+  
+  <Step title="Resolved/Dismissed/Escalated">
+    Final disposition based on findings.
+  </Step>
+</Steps>
+
+---
+
+## System Reports Dashboard
+
+IT staff can view system issue trends:
+
+<Accordion title="Common Error Pages">
+  - 403 Forbidden: Permission issues
+  - 404 Not Found: Broken links
+  - 500 Internal Server Error: Backend issues
+</Accordion>
+
+<Accordion title="Metrics">
+  - Total reports by error type
+  - Most reported pages
+  - Average resolution time
+  - Repeat issues (not yet fixed)
+</Accordion>
+
+This data helps prioritize bug fixes and system improvements.
+
+---
+
+## Security and Privacy
+
+<AccordionGroup>
+  <Accordion title="Data Protection">
+    - Incident data is encrypted at rest
+    - Access logs maintained for all views
+    - Automatic purging of resolved incidents after retention period
+  </Accordion>
+  
+  <Accordion title="Anonymous Reporting">
+    - Extortion incidents can be reported anonymously
+    - Reporter identity is optional and protected
+    - IP addresses are not logged for security reports
+  </Accordion>
+  
+  <Accordion title="Role-Based Access">
+    - Security incidents: Security team and C-level only
+    - System issues: IT team and management
+    - Regular users: Cannot view other users' reports
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Report Immediately">
+    For extortion or security threats, report as soon as it is safe to do so.
+  </Accordion>
+  
+  <Accordion title="Provide Details">
+    More information helps the team respond effectively. Include:
+    - Exact location (GPS coordinates if possible)
+    - Time of incident
+    - Vehicle descriptions
+    - Any photos (if safe to take)
+  </Accordion>
+  
+  <Accordion title="Don't Investigate Yourself">
+    For security incidents, do not attempt to gather additional information or confront individuals.
+  </Accordion>
+  
+  <Accordion title="Follow Up on System Issues">
+    If you report a bug, respond to IT team inquiries to help them reproduce and fix the issue.
+  </Accordion>
+  
+  <Accordion title="Use Appropriate Channel">
+    - Security threats: Use incident system
+    - Feature requests: Contact product team
+    - Training questions: Contact your manager
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View incident statistics and trends
+  </Card>
+  <Card title="Service Requests" icon="clipboard-check" href="/features/service-requests">
+    Manage service operations and routes
+  </Card>
+</CardGroup>

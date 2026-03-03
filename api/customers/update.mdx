@@ -1,0 +1,574 @@
+---
+title: "Update Customer Resources"
+description: "Manage customer emails, phones, and company names"
+---
+
+This section covers endpoints for updating and managing customer-related resources including contact emails, phone numbers, and company names (razones sociales).
+
+## Contact Emails
+
+Manage email addresses associated with a customer.
+
+### Add Email
+
+<api>POST /api/customers/:id/emails</api>
+
+Add a new email address for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+#### Request Body
+
+<ParamField body="email" type="string" required>
+  The email address to add
+</ParamField>
+
+<ParamField body="is_for_invoicing" type="boolean" default="false">
+  Whether this email should be used for invoicing
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Additional notes about this email
+</ParamField>
+
+<ParamField body="name" type="string">
+  Contact person's name for this email
+</ParamField>
+
+<ParamField body="role" type="string">
+  Contact person's role or position
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/emails' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "email": "contact@acme.com",
+    "is_for_invoicing": true,
+    "name": "John Doe",
+    "role": "Finance Manager",
+    "notes": "Primary contact for billing"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "email_id": 1,
+  "customer_id": 1,
+  "email": "contact@acme.com",
+  "is_for_invoicing": true,
+  "name": "John Doe",
+  "role": "Finance Manager",
+  "notes": "Primary contact for billing",
+  "is_locked": false,
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 400 - Error
+{
+  "error": "No se pudo agregar el correo"
+}
+```
+</ResponseExample>
+
+### Update Email
+
+<api>PUT /api/customers/:id/emails/:emailId</api>
+
+Update an existing email address for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="emailId" type="integer" required>
+  The email record ID to update
+</ParamField>
+
+#### Request Body
+
+<ParamField body="email" type="string">
+  The updated email address
+</ParamField>
+
+<ParamField body="is_for_invoicing" type="boolean">
+  Whether this email should be used for invoicing
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Updated notes about this email
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location --request PUT 'https://api.example.com/api/customers/1/emails/1' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "email": "newemail@acme.com",
+    "is_for_invoicing": false,
+    "notes": "Updated contact email"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "email_id": 1,
+  "customer_id": 1,
+  "email": "newemail@acme.com",
+  "is_for_invoicing": false,
+  "notes": "Updated contact email",
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 404 - Not Found
+{
+  "error": "Correo no encontrado"
+}
+```
+</ResponseExample>
+
+### Toggle Email Lock
+
+<api>POST /api/customers/:id/emails/:emailId/toggle-lock</api>
+
+Toggle the locked status of an email address.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="emailId" type="integer" required>
+  The email record ID to toggle
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/emails/1/toggle-lock' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+</RequestExample>
+
+---
+
+## Contact Phones
+
+Manage phone numbers associated with a customer.
+
+### Add Phone
+
+<api>POST /api/customers/:id/phones</api>
+
+Add a new phone number for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+#### Request Body
+
+<ParamField body="phone" type="string" required>
+  The phone number to add
+</ParamField>
+
+<ParamField body="extension" type="string">
+  Phone extension if applicable
+</ParamField>
+
+<ParamField body="is_whatsapp" type="boolean" default="false">
+  Whether this number has WhatsApp enabled
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Additional notes about this phone
+</ParamField>
+
+<ParamField body="name" type="string">
+  Contact person's name for this phone
+</ParamField>
+
+<ParamField body="role" type="string">
+  Contact person's role or position
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/phones' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "phone": "+1234567890",
+    "extension": "123",
+    "is_whatsapp": true,
+    "name": "Jane Smith",
+    "role": "Sales Manager",
+    "notes": "Available 9-5 EST"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "phone_id": 1,
+  "customer_id": 1,
+  "phone": "+1234567890",
+  "extension": "123",
+  "is_whatsapp": true,
+  "name": "Jane Smith",
+  "role": "Sales Manager",
+  "notes": "Available 9-5 EST",
+  "is_locked": false,
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 400 - Error
+{
+  "error": "No se pudo agregar el teléfono"
+}
+```
+</ResponseExample>
+
+### Update Phone
+
+<api>PUT /api/customers/:id/phones/:phoneId</api>
+
+Update an existing phone number for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="phoneId" type="integer" required>
+  The phone record ID to update
+</ParamField>
+
+#### Request Body
+
+<ParamField body="phone" type="string">
+  The updated phone number
+</ParamField>
+
+<ParamField body="extension" type="string">
+  Updated phone extension
+</ParamField>
+
+<ParamField body="is_whatsapp" type="boolean">
+  Whether this number has WhatsApp enabled
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Updated notes about this phone
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location --request PUT 'https://api.example.com/api/customers/1/phones/1' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "phone": "+1234567899",
+    "extension": "456",
+    "is_whatsapp": false
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "phone_id": 1,
+  "customer_id": 1,
+  "phone": "+1234567899",
+  "extension": "456",
+  "is_whatsapp": false,
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 404 - Not Found
+{
+  "error": "Teléfono no encontrado"
+}
+```
+</ResponseExample>
+
+### Toggle Phone Lock
+
+<api>POST /api/customers/:id/phones/:phoneId/toggle-lock</api>
+
+Toggle the locked status of a phone number.
+
+---
+
+## Company Names (Razones Sociales)
+
+Manage legal company names and billing information for a customer.
+
+### List Company Names
+
+<api>GET /api/customers/:id/company-names</api>
+
+Retrieve all company names associated with a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/company-names' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "success": true,
+  "company_names": [
+    {
+      "company_name_id": 1,
+      "customer_id": 1,
+      "name": "Acme Corp Ltd.",
+      "tax_id": "ABC123456789",
+      "billing_email": "billing@acme.com",
+      "address": "123 Main St",
+      "billing_address": "PO Box 456",
+      "is_active": true,
+      "is_default": true,
+      "created_at": "2024-01-15T10:30:00Z"
+    }
+  ]
+}
+```
+</ResponseExample>
+
+### Create Company Name
+
+<api>POST /api/customers/:id/company-names</api>
+
+Add a new company name (razón social) for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+#### Request Body
+
+<ParamField body="name" type="string" required>
+  The company legal name
+</ParamField>
+
+<ParamField body="tax_id" type="string" required>
+  Tax identification number
+</ParamField>
+
+<ParamField body="billing_email" type="string">
+  Email address for billing purposes
+</ParamField>
+
+<ParamField body="address" type="string">
+  Company physical address
+</ParamField>
+
+<ParamField body="billing_address" type="string">
+  Billing address (if different from physical address)
+</ParamField>
+
+<ParamField body="is_active" type="boolean">
+  Whether this company name is active
+</ParamField>
+
+<ParamField body="is_default" type="boolean">
+  Whether this is the default company name for the customer
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/company-names' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "name": "Acme Corp Ltd.",
+    "tax_id": "ABC123456789",
+    "billing_email": "billing@acme.com",
+    "address": "123 Main St, City",
+    "billing_address": "PO Box 456, City",
+    "is_active": true,
+    "is_default": true
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "company_name_id": 1,
+  "customer_id": 1,
+  "name": "Acme Corp Ltd.",
+  "tax_id": "ABC123456789",
+  "billing_email": "billing@acme.com",
+  "address": "123 Main St, City",
+  "billing_address": "PO Box 456, City",
+  "is_active": true,
+  "is_default": true,
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 400 - Error
+{
+  "error": "No se pudo crear la razón social"
+}
+```
+</ResponseExample>
+
+### Update Company Name
+
+<api>PUT /api/customers/:id/company-names/:companyNameId</api>
+
+Update an existing company name for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="companyNameId" type="integer" required>
+  The company name ID to update
+</ParamField>
+
+#### Request Body
+
+All fields from the create endpoint are available for update.
+
+<RequestExample>
+```bash cURL
+curl --location --request PUT 'https://api.example.com/api/customers/1/company-names/1' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "name": "Acme Corporation Ltd.",
+    "tax_id": "ABC123456789",
+    "billing_email": "newbilling@acme.com"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "company_name_id": 1,
+  "customer_id": 1,
+  "name": "Acme Corporation Ltd.",
+  "tax_id": "ABC123456789",
+  "billing_email": "newbilling@acme.com",
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 404 - Not Found
+{
+  "error": "Razón social no encontrada"
+}
+```
+</ResponseExample>
+
+### Set Default Company Name
+
+<api>POST /api/customers/:id/company-names/:companyNameId/set-default</api>
+
+Mark a company name as the default for a customer.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="companyNameId" type="integer" required>
+  The company name ID to set as default
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/company-names/1/set-default' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+</RequestExample>
+
+### Toggle Company Name Active Status
+
+<api>POST /api/customers/:id/company-names/:companyNameId/toggle-active</api>
+
+Activate or deactivate a company name.
+
+#### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The customer ID
+</ParamField>
+
+<ParamField path="companyNameId" type="integer" required>
+  The company name ID to toggle
+</ParamField>
+
+#### Request Body
+
+<ParamField body="is_active" type="boolean" required>
+  The desired active status
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl --location 'https://api.example.com/api/customers/1/company-names/1/toggle-active' \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --data-raw '{
+    "is_active": false
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "company_name_id": 1,
+  "is_active": false,
+  "updated_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 404 - Not Found
+{
+  "error": "Razón social no encontrada"
+}
+```
+</ResponseExample>

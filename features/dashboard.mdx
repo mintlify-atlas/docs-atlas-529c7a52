@@ -1,0 +1,475 @@
+---
+title: "Dashboard"
+description: "Monitor key metrics and KPIs for sales and operations"
+icon: "chart-line"
+---
+
+## Overview
+
+The Dashboard provides real-time visibility into critical business metrics including quotations, service requests, follow-ups, and deadlines. It's the command center for sales teams and operations managers.
+
+<CardGroup cols={2}>
+  <Card title="Sales Metrics" icon="chart-column">
+    Track quotations sent and finalization rates
+  </Card>
+  <Card title="Pending Actions" icon="list-check">
+    Monitor unconfirmed requests and overdue items
+  </Card>
+  <Card title="Follow-up Queue" icon="phone">
+    Manage customer follow-ups and reminders
+  </Card>
+  <Card title="Deadline Alerts" icon="clock">
+    View upcoming and missed deadlines
+  </Card>
+</CardGroup>
+
+---
+
+## Dashboard Metrics
+
+### Key Performance Indicators
+
+<AccordionGroup>
+  <Accordion title="Quotations Sent">
+    **Description**: Total number of quotations generated
+    
+    **Calculation**: Count of all quotations created by the user (or company-wide for managers)
+    
+    **Use Case**: Track sales activity and quotation volume trends
+    
+    **Time Period**: Current month by default
+  </Accordion>
+  
+  <Accordion title="Finalized Quotations">
+    **Description**: Quotations that have been exported and sent to customers
+    
+    **Calculation**: Count of quotations with status 'FINALIZED'
+    
+    **Use Case**: Measure conversion from draft to customer delivery
+    
+    **Target**: Should be close to "Quotations Sent" number (minimize draft pile-up)
+  </Accordion>
+  
+  <Accordion title="Overdue Follow-ups">
+    **Description**: Service requests past their requested delivery date without completion
+    
+    **Calculation**: Requests where:
+    - `requested_delivery_date < NOW()`
+    - `current_status != 6` (not completed)
+    
+    **Use Case**: Identify delayed services requiring immediate attention
+    
+    **Alert Level**: Red flag for customer satisfaction risk
+  </Accordion>
+  
+  <Accordion title="Unconfirmed Requests">
+    **Description**: New service requests awaiting vendor confirmation
+    
+    **Calculation**: Requests with `current_status <= 1`
+    
+    **Use Case**: Ensure vendors promptly review and confirm new assignments
+    
+    **Target**: Should be cleared daily
+  </Accordion>
+  
+  <Accordion title="Next Deadlines">
+    **Description**: Upcoming deadlines within 24 hours
+    
+    **Calculation**: Count from `service_request_deadlines` where:
+    - `fired_at IS NULL`
+    - `canceled_at IS NULL`
+    - `due_at <= NOW() + 24 hours`
+    
+    **Use Case**: Proactive planning and resource allocation
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Dashboard Views
+
+### Personal Dashboard
+
+For individual users (vendors, sales staff):
+
+```javascript
+GET /api/dashboard/metrics?userId=123
+```
+
+**Shows**:
+- Your quotations and follow-ups
+- Requests assigned to you
+- Your upcoming deadlines
+
+<Accordion title="Example Response">
+  ```json
+  {
+    "success": true,
+    "metrics": {
+      "quotationsSent": 15,
+      "finalizedQuotations": 12,
+      "overdueFollowUps": 2,
+      "unconfirmedRequests": 3,
+      "nextDeadlinesCount": 5
+    },
+    "unconfirmedRequests": [
+      {
+        "request_id": 789,
+        "customer_name": "ABC Corp",
+        "service_type_name": "Fumigation",
+        "requested_delivery_date": "2024-12-01",
+        "created_at": "2024-11-20T08:00:00Z"
+      }
+    ]
+  }
+  ```
+</Accordion>
+
+### Manager Dashboard
+
+For supervisors and operations managers:
+
+```javascript
+GET /api/dashboard/metrics
+// No userId = company-wide view
+```
+
+**Shows**:
+- All team quotations
+- All pending requests
+- Company-wide overdue items
+
+---
+
+## Unconfirmed Requests Widget
+
+Detailed view of requests requiring attention:
+
+<Steps>
+  <Step title="Access Widget">
+    The "Unconfirmed Requests" card on the dashboard.
+  </Step>
+  
+  <Step title="View Request List">
+    See all requests with status 0 or 1:
+    - Request ID
+    - Customer name
+    - Service type
+    - Requested delivery date
+    - How long since creation
+  </Step>
+  
+  <Step title="Take Action">
+    Click on a request to:
+    - Confirm details
+    - Update status
+    - Contact customer if needed
+  </Step>
+</Steps>
+
+```javascript API endpoint
+GET /api/dashboard/unconfirmedRequests?userId=123
+```
+
+<Note>
+  Unconfirmed requests older than 24 hours appear in red, indicating urgent attention needed.
+</Note>
+
+---
+
+## Quotations Follow-up Queue
+
+Manage customer follow-ups after quotations are sent:
+
+<Accordion title="Follow-up List">
+  ```javascript
+  GET /api/dashboard/quotationsFollowUp?userId=123
+  ```
+  
+  Shows finalized quotations needing follow-up:
+  - Customer name and contact
+  - Service requested
+  - Quotation ID and finalization date
+  - Days since sent
+  - Follow-up status
+</Accordion>
+
+<Accordion title="Priority Sorting">
+  Quotations are sorted by:
+  1. Days since finalized (oldest first)
+  2. Requested delivery date (soonest first)
+  3. Quotation amount (highest first)
+</Accordion>
+
+### Follow-up Workflow
+
+<Steps>
+  <Step title="Select Quotation">
+    Click on a quotation from the follow-up queue.
+  </Step>
+  
+  <Step title="Contact Customer">
+    Call or message to discuss:
+    - Did they receive the quotation?
+    - Any questions or concerns?
+    - Interest level
+    - Decision timeline
+  </Step>
+  
+  <Step title="Record Outcome">
+    Log the follow-up results:
+    - Customer response
+    - Interest perception (high/medium/low)
+    - Next action needed
+    - Schedule next follow-up if needed
+  </Step>
+</Steps>
+
+```javascript Record follow-up
+POST /api/quotations/followup
+{
+  "quotation_id": 456,
+  "talked_with_lead": true,
+  "interest_perception": "high",
+  "payment_capacity": "confirmed",
+  "decision_power": "yes",
+  "agreement": "accepted",
+  "medium": "phone"
+}
+```
+
+---
+
+## Deadline Management
+
+Monitor critical dates and milestones:
+
+<Accordion title="Upcoming Deadlines">
+  View deadlines due within 24 hours across all service requests.
+  
+  **Includes**:
+  - Delivery dates
+  - Follow-up reminders
+  - Document submission deadlines
+  - Quality check dates
+</Accordion>
+
+<Accordion title="Deadline Types">
+  - **Service Delivery**: When service must be completed
+  - **Quotation Follow-up**: When to contact customer
+  - **Document Required**: Permit or approval needed by date
+  - **Payment Due**: Invoice payment deadline
+</Accordion>
+
+<Warning>
+  Missed deadlines can result in customer dissatisfaction and penalty fees. Monitor daily.
+</Warning>
+
+---
+
+## Filtering and Date Ranges
+
+Customize dashboard views:
+
+<Accordion title="Time Period Filter">
+  Select date range for metrics:
+  - Today
+  - This week
+  - This month
+  - This quarter
+  - Custom range
+</Accordion>
+
+<Accordion title="User Filter (Managers)">
+  View metrics for:
+  - All team members
+  - Specific user
+  - By department
+  - By sales line
+</Accordion>
+
+<Accordion title="Status Filter">
+  Focus on specific statuses:
+  - Active only
+  - Include completed
+  - Show deactivated
+</Accordion>
+
+---
+
+## Dashboard Widgets
+
+### Available Widgets
+
+<CardGroup cols={2}>
+  <Card title="Quick Stats" icon="gauge-high">
+    Summary cards with key numbers
+  </Card>
+  <Card title="Unconfirmed Requests" icon="inbox">
+    List of requests requiring attention
+  </Card>
+  <Card title="Follow-up Queue" icon="phone">
+    Quotations needing customer follow-up
+  </Card>
+  <Card title="Overdue Items" icon="triangle-exclamation">
+    Requests past their delivery date
+  </Card>
+  <Card title="Recent Activity" icon="clock-rotate-left">
+    Latest system actions and updates
+  </Card>
+  <Card title="Calendar View" icon="calendar">
+    Visual timeline of upcoming deadlines
+  </Card>
+</CardGroup>
+
+### Customizing Layout
+
+Users can personalize their dashboard:
+
+<Steps>
+  <Step title="Click 'Customize Dashboard'">
+    Access dashboard settings.
+  </Step>
+  
+  <Step title="Select Widgets">
+    Choose which widgets to display.
+  </Step>
+  
+  <Step title="Arrange Layout">
+    Drag and drop widgets to preferred positions.
+  </Step>
+  
+  <Step title="Save">
+    Layout is saved to your user preferences.
+  </Step>
+</Steps>
+
+---
+
+## Performance Indicators
+
+### Sales Team Metrics
+
+<AccordionGroup>
+  <Accordion title="Conversion Rate">
+    **Formula**: (Finalized Quotations / Quotations Sent) × 100
+    
+    **Target**: >80%
+    
+    **Meaning**: Percentage of quotations that make it to customer
+  </Accordion>
+  
+  <Accordion title="Follow-up Response Rate">
+    **Formula**: (Quotations with Follow-up / Total Sent) × 100
+    
+    **Target**: 100%
+    
+    **Meaning**: Ensuring all customers are contacted
+  </Accordion>
+  
+  <Accordion title="Average Quotation Time">
+    **Formula**: Average time from request to finalized quotation
+    
+    **Target**: Under 48 hours
+    
+    **Meaning**: Speed of quote generation
+  </Accordion>
+</AccordionGroup>
+
+### Operations Metrics
+
+<AccordionGroup>
+  <Accordion title="On-Time Delivery Rate">
+    **Formula**: (Delivered on Time / Total Deliveries) × 100
+    
+    **Target**: >95%
+    
+    **Meaning**: Meeting customer delivery expectations
+  </Accordion>
+  
+  <Accordion title="Pending Confirmations">
+    **Formula**: Count of requests with status 0-1
+    
+    **Target**: 0 at end of day
+    
+    **Meaning**: Responsiveness to new requests
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Alerts and Notifications
+
+Dashboard can trigger alerts:
+
+<Accordion title="Alert Types">
+  - **Critical**: Overdue deliveries, missed deadlines
+  - **Warning**: Approaching deadlines, high unconfirmed count
+  - **Info**: Daily summary, weekly reports
+</Accordion>
+
+<Accordion title="Delivery Methods">
+  - In-app notification badge
+  - Email digest (daily/weekly)
+  - Push notification (mobile)
+  - WhatsApp summary (optional)
+</Accordion>
+
+---
+
+## Refresh and Real-Time Updates
+
+<Accordion title="Auto-Refresh">
+  Dashboard metrics refresh automatically every 5 minutes to show latest data.
+</Accordion>
+
+<Accordion title="Manual Refresh">
+  Click the refresh icon to update immediately after completing actions.
+</Accordion>
+
+<Accordion title="Real-Time Notifications">
+  When enabled, receive instant updates for:
+  - New request assignments
+  - Customer responses
+  - Status changes
+  - Approaching deadlines
+</Accordion>
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Check Daily">
+    Review dashboard at the start of each day to prioritize tasks.
+  </Accordion>
+  
+  <Accordion title="Clear Unconfirmed Requests">
+    Aim for zero unconfirmed requests before end of business day.
+  </Accordion>
+  
+  <Accordion title="Follow Up Within 24 Hours">
+    Contact customers within 24 hours of sending quotation for best conversion.
+  </Accordion>
+  
+  <Accordion title="Address Overdue Items First">
+    Prioritize overdue follow-ups to prevent customer complaints.
+  </Accordion>
+  
+  <Accordion title="Use Filters Effectively">
+    Narrow down to actionable items rather than viewing everything.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Service Requests" icon="clipboard-check" href="/features/service-requests">
+    Manage requests shown on dashboard
+  </Card>
+  <Card title="Quotations" icon="file-invoice-dollar" href="/features/quotations">
+    Handle quotations from follow-up queue
+  </Card>
+</CardGroup>

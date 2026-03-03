@@ -1,0 +1,322 @@
+---
+title: 'Register'
+api: 'POST /api/register'
+description: 'Create a new user account and receive JWT token'
+---
+
+## Endpoint
+
+```
+POST /api/register
+```
+
+Creates a new user account with optional license information and returns a JWT token for immediate authentication.
+
+## Authentication
+
+No authentication required (public endpoint).
+
+## Request Body
+
+### Required Fields
+
+<ParamField body="usuarioLogin" type="string" required>
+  Unique username for the account. Must not already exist in the system.
+</ParamField>
+
+<ParamField body="usuarioCorreo" type="string" required>
+  Valid email address. Must be unique and follow email format.
+</ParamField>
+
+<ParamField body="usuarioPassword" type="string" required>
+  User password. Minimum length: 6 characters.
+</ParamField>
+
+<ParamField body="usuarioNombre" type="string" required>
+  User's first name.
+</ParamField>
+
+<ParamField body="usuarioApellido" type="string" required>
+  User's last name.
+</ParamField>
+
+<ParamField body="departamentoId" type="integer" required>
+  Department ID the user belongs to. Must be a valid department ID from the catalog.
+</ParamField>
+
+### Optional Fields
+
+<ParamField body="usuarioFechaNacimiento" type="string">
+  User's date of birth in ISO 8601 format (e.g., `2000-01-15T00:00:00Z`).
+</ParamField>
+
+<ParamField body="usuarioCelular" type="string">
+  User's mobile phone number.
+</ParamField>
+
+<ParamField body="usuarioDpi" type="string">
+  User's identification document number.
+</ParamField>
+
+<ParamField body="usuarioTipoDocumento" type="integer">
+  Document type ID.
+</ParamField>
+
+<ParamField body="usuarioNit" type="string">
+  User's tax identification number (NIT).
+</ParamField>
+
+<ParamField body="usuarioRolId" type="integer">
+  Role ID to assign to the user. Must be a valid integer >= 0.
+</ParamField>
+
+### License Fields
+
+<ParamField body="poseeLicencia" type="boolean">
+  Indicates if the user has a license. If `true`, license fields become required.
+</ParamField>
+
+<ParamField body="licenciaTipo" type="integer">
+  License type ID. Required if `poseeLicencia` is `true`.
+</ParamField>
+
+<ParamField body="licenciaNumero" type="string">
+  License number. Required if `poseeLicencia` is `true`.
+</ParamField>
+
+<ParamField body="licenciaPrimerAnio" type="integer">
+  Year the license was first issued.
+</ParamField>
+
+<ParamField body="licenciaFechaVencimiento" type="string">
+  License expiration date in ISO 8601 format (e.g., `2025-12-31`).
+</ParamField>
+
+## Response
+
+<ResponseField name="token" type="string">
+  JWT token valid for 8 hours. Use this token in the `Authorization` header for authenticated requests.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Created user's public profile data
+  
+  <Expandable title="user properties">
+    <ResponseField name="usuario_id" type="integer">
+      Newly created user's unique identifier
+    </ResponseField>
+    
+    <ResponseField name="usuario_login" type="string">
+      Username
+    </ResponseField>
+    
+    <ResponseField name="usuario_correo" type="string">
+      User's email address
+    </ResponseField>
+    
+    <ResponseField name="usuario_nombre" type="string">
+      User's first name
+    </ResponseField>
+    
+    <ResponseField name="usuario_apellido" type="string">
+      User's last name
+    </ResponseField>
+    
+    <ResponseField name="departamento_id" type="integer">
+      Department ID
+    </ResponseField>
+    
+    <ResponseField name="usuario_celular" type="string">
+      User's mobile phone number
+    </ResponseField>
+    
+    <ResponseField name="profile" type="object" nullable>
+      Additional profile information (can be null)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL - Basic Registration
+curl -X POST https://api.ambiotec.com/api/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "usuarioLogin": "johndoe",
+    "usuarioCorreo": "john@example.com",
+    "usuarioPassword": "securePass123",
+    "usuarioNombre": "John",
+    "usuarioApellido": "Doe",
+    "departamentoId": 5,
+    "usuarioCelular": "12345678"
+  }'
+```
+
+```bash cURL - With License
+curl -X POST https://api.ambiotec.com/api/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "usuarioLogin": "janedoe",
+    "usuarioCorreo": "jane@example.com",
+    "usuarioPassword": "securePass456",
+    "usuarioNombre": "Jane",
+    "usuarioApellido": "Doe",
+    "departamentoId": 3,
+    "usuarioCelular": "87654321",
+    "poseeLicencia": true,
+    "licenciaTipo": 1,
+    "licenciaNumero": "LIC-2024-001",
+    "licenciaPrimerAnio": 2024,
+    "licenciaFechaVencimiento": "2025-12-31"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.ambiotec.com/api/register', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    usuarioLogin: 'johndoe',
+    usuarioCorreo: 'john@example.com',
+    usuarioPassword: 'securePass123',
+    usuarioNombre: 'John',
+    usuarioApellido: 'Doe',
+    departamentoId: 5,
+    usuarioCelular: '12345678'
+  })
+});
+
+const data = await response.json();
+console.log(data.token);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://api.ambiotec.com/api/register',
+    json={
+        'usuarioLogin': 'johndoe',
+        'usuarioCorreo': 'john@example.com',
+        'usuarioPassword': 'securePass123',
+        'usuarioNombre': 'John',
+        'usuarioApellido': 'Doe',
+        'departamentoId': 5,
+        'usuarioCelular': '12345678'
+    }
+)
+
+data = response.json()
+print(f"Token: {data['token']}")
+print(f"User ID: {data['user']['usuario_id']}")
+```
+
+</CodeGroup>
+
+### Success Response (201 Created)
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3VhcmlvX2lkIjoxLCJ1c3VhcmlvX2xvZ2luIjoiam9obmRvZSIsInVzdWFyaW9fY29ycmVvIjoiam9obkBleGFtcGxlLmNvbSIsInVzdWFyaW9fbm9tYnJlIjoiSm9obiIsInVzdWFyaW9fYXBlbGxpZG8iOiJEb2UiLCJkZXBhcnRhbWVudG9faWQiOjUsInVzdWFyaW9fY2VsdWxhciI6IjEyMzQ1Njc4IiwiaWF0IjoxNjg5MjYzNjAwLCJleHAiOjE2ODkyOTI0MDB9.abc123xyz456",
+  "user": {
+    "usuario_id": 1,
+    "usuario_login": "johndoe",
+    "usuario_correo": "john@example.com",
+    "usuario_nombre": "John",
+    "usuario_apellido": "Doe",
+    "departamento_id": 5,
+    "usuario_celular": "12345678",
+    "profile": null
+  }
+}
+```
+
+## Error Responses
+
+### 400 Bad Request
+
+Invalid or missing required parameters.
+
+```json
+{
+  "error": "Datos inválidos",
+  "details": [
+    {
+      "field": "usuarioCorreo",
+      "message": "Invalid email format"
+    },
+    {
+      "field": "usuarioPassword",
+      "message": "Password must be at least 6 characters"
+    }
+  ]
+}
+```
+
+Invalid license type when license is specified.
+
+```json
+{
+  "error": "Tipo de licencia invalido"
+}
+```
+
+Missing license number when license is specified.
+
+```json
+{
+  "error": "El numero de licencia es obligatorio"
+}
+```
+
+### 409 Conflict
+
+Username or email already exists.
+
+```json
+{
+  "error": "Login o correo ya registrado"
+}
+```
+
+### 500 Internal Server Error
+
+General server error during registration.
+
+```json
+{
+  "error": "Error interno al registrar usuario"
+}
+```
+
+## Implementation Notes
+
+- Passwords are securely hashed before storage (handled by database function `fn_register_user`)
+- If license information is provided, the license reminder scheduler is automatically refreshed
+- All license fields are validated as a group - if `poseeLicencia` is true, license type and number are required
+- The endpoint returns a JWT token immediately, allowing users to authenticate without a separate login
+- Database function handles duplicate checking and raises `P0001` exception for conflicts
+- Unique constraint violations (code `23505`) are also handled as conflicts
+
+## Validation Rules
+
+| Field | Rule |
+|-------|------|
+| usuarioLogin | Required, non-empty string |
+| usuarioCorreo | Required, valid email format |
+| usuarioPassword | Required, minimum 6 characters |
+| usuarioNombre | Required, non-empty string |
+| usuarioApellido | Required, non-empty string |
+| departamentoId | Required, valid integer |
+| licenciaTipo | Required if poseeLicencia is true, must be positive integer |
+| licenciaNumero | Required if poseeLicencia is true, non-empty string |
+
+## Related Endpoints
+
+- [Login](/api/auth/login) - Authenticate with existing credentials
+- [Authentication Overview](/api/auth/overview) - Learn about JWT token usage
+- [User Management](/user-management/departments) - Learn about departments

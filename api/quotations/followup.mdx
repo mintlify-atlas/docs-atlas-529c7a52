@@ -1,0 +1,196 @@
+---
+title: 'Save Quotation Follow-up'
+api: 'POST /api/quotations/followup'
+description: 'Record follow-up information for a quotation to track client engagement'
+---
+
+Saves follow-up information after contacting a client about a quotation. This endpoint helps track lead qualification, interest levels, and schedule future contact reminders.
+
+## Body Parameters
+
+<ParamField body="quotation_id" type="integer" required>
+  The ID of the quotation being followed up
+</ParamField>
+
+<ParamField body="talked_with_lead" type="boolean">
+  Whether you were able to speak with the decision maker
+</ParamField>
+
+<ParamField body="interest_perception" type="string">
+  Client's perceived interest level. Values: `high`, `medium`, `low`, `none`
+</ParamField>
+
+<ParamField body="payment_capacity" type="string">
+  Assessed payment capacity. Values: `high`, `medium`, `low`, `unknown`
+</ParamField>
+
+<ParamField body="decision_power" type="string">
+  Contact's decision-making authority. Values: `full`, `partial`, `none`, `unknown`
+</ParamField>
+
+<ParamField body="agreement" type="string">
+  Current agreement status. Values: `accepted`, `pending`, `negotiating`, `rejected`
+</ParamField>
+
+<ParamField body="contact_reminder_type" type="string">
+  Type of reminder to set. Values: `specific_date`, `interval`, `none`
+</ParamField>
+
+<ParamField body="contact_reminder_date" type="string">
+  Specific date for next contact (ISO 8601 format). Required if `contact_reminder_type` is `specific_date`
+</ParamField>
+
+<ParamField body="contact_reminder_interval_value" type="integer">
+  Number of time units for the reminder interval. Required if `contact_reminder_type` is `interval`
+</ParamField>
+
+<ParamField body="contact_reminder_interval_unit" type="string">
+  Time unit for the interval. Values: `hours`, `days`, `weeks`. Required if `contact_reminder_type` is `interval`
+</ParamField>
+
+<ParamField body="medium" type="string">
+  Contact method used. Values: `phone`, `email`, `whatsapp`, `in_person`, `other`
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if the follow-up was saved successfully
+</ResponseField>
+
+<ResponseField name="followup_id" type="integer">
+  Unique identifier for the created follow-up record
+</ResponseField>
+
+<ResponseField name="next_reminder_at" type="string">
+  Timestamp when the next follow-up reminder is scheduled (if applicable)
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+<RequestExample>
+```bash cURL (Specific Date)
+curl --request POST \
+  --url https://api.ambiotec.com/api/quotations/followup \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "quotation_id": 789,
+    "talked_with_lead": true,
+    "interest_perception": "high",
+    "payment_capacity": "medium",
+    "decision_power": "full",
+    "agreement": "negotiating",
+    "contact_reminder_type": "specific_date",
+    "contact_reminder_date": "2026-03-10T14:00:00Z",
+    "medium": "phone"
+  }'
+```
+
+```bash cURL (Interval)
+curl --request POST \
+  --url https://api.ambiotec.com/api/quotations/followup \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "quotation_id": 789,
+    "talked_with_lead": false,
+    "interest_perception": "medium",
+    "agreement": "pending",
+    "contact_reminder_type": "interval",
+    "contact_reminder_interval_value": 3,
+    "contact_reminder_interval_unit": "days",
+    "medium": "whatsapp"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.ambiotec.com/api/quotations/followup', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    quotation_id: 789,
+    talked_with_lead: true,
+    interest_perception: 'high',
+    payment_capacity: 'medium',
+    decision_power: 'full',
+    agreement: 'negotiating',
+    contact_reminder_type: 'specific_date',
+    contact_reminder_date: '2026-03-10T14:00:00Z',
+    medium: 'phone'
+  })
+});
+
+const data = await response.json();
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "success": true,
+  "followup_id": 456,
+  "next_reminder_at": "2026-03-10T14:00:00Z",
+  "message": "Seguimiento registrado exitosamente"
+}
+```
+
+```json 500 Error
+{
+  "success": false,
+  "error": "Error al guardar seguimiento"
+}
+```
+</ResponseExample>
+
+## Business Logic
+
+### Lead Qualification Tracking
+
+The follow-up system helps qualify leads by tracking:
+
+- **Contact Success**: Whether you reached the actual decision maker (`talked_with_lead`)
+- **Interest Level**: Client's enthusiasm about the service (`interest_perception`)
+- **Financial Capability**: Ability to pay for services (`payment_capacity`)
+- **Authority**: Contact's power to approve the quotation (`decision_power`)
+- **Status**: Current stage of negotiations (`agreement`)
+
+### Reminder Scheduling
+
+The system supports two types of reminders:
+
+1. **Specific Date**: Set an exact date/time for follow-up
+   - Use for scheduled appointments or promised callbacks
+   - Example: "Client said to call back on March 10 at 2 PM"
+
+2. **Interval-Based**: Set a reminder after a time period
+   - Use for general follow-ups without specific appointments
+   - Example: "Follow up in 3 days if no response"
+   - Calculation: `next_reminder_at = NOW() + interval`
+
+### Scheduler Integration
+
+When a reminder is set:
+- The quotation followup scheduler is automatically refreshed (`refreshQuotationFollowupScheduler()`)
+- The scheduler will trigger notifications when `next_reminder_at` is reached
+- Users receive alerts to contact the client again
+
+### Relationship to Quotation Lifecycle
+
+Follow-ups are typically created:
+1. Automatically 24 hours after a quotation is finalized (via `initiateQuotationFollowupJob()`)
+2. Manually by sales team after client contact
+3. After each subsequent contact until the quotation is accepted or rejected
+
+## Notes
+
+- The follow-up is associated with the user who created it (`created_by` from auth token)
+- Multiple follow-ups can be recorded for the same quotation to track conversation history
+- The database function `fn_insert_quotation_followup()` handles all validation and reminder calculations
+- Reminder notifications help prevent quotations from going stale
+- Track all contact attempts, even unsuccessful ones, for better pipeline visibility

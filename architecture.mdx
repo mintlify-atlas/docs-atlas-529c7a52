@@ -1,0 +1,721 @@
+---
+title: 'Architecture Overview'
+description: 'Understanding the microservices structure, data flow, and component interactions in AmbioSys'
+---
+
+## System Architecture
+
+AmbioSys follows a **microservices architecture** with clear separation of concerns. Each service is independently deployable, scalable, and maintainable.
+
+```mermaid
+graph TB
+    Client[React Frontend<br/>Port 5173]
+    API[Backend API<br/>Port 3000]
+    Bot[WhatsApp Bot<br/>Port 4500]
+    Redis[(Redis<br/>Port 6379)]
+    DB[(PostgreSQL<br/>ambiotec_db)]
+    S3[AWS S3<br/>File Storage]
+    WhatsApp[WhatsApp<br/>Business API]
+    OpenAI[OpenAI<br/>GPT-4]
+    
+    Client -->|HTTP/REST| API
+    Client -->|Socket.IO| Bot
+    API -->|Session Store| Redis
+    API -->|BullMQ Jobs| Redis
+    Bot -->|Cache Context| Redis
+    Bot -->|Socket.IO| Client
+    API -->|SQL Queries| DB
+    Bot -->|SQL Queries| DB
+    API -->|Upload/Download| S3
+    Bot -->|Webhook| WhatsApp
+    Bot -->|Chat Completion| OpenAI
+    WhatsApp -->|Messages| Bot
+```
+
+## Core Services
+
+<CardGroup cols={2}>
+  <Card title="Backend API" icon="server">
+    **Container**: `ambiotec-backend`
+    
+    **Port**: 3000
+    
+    **Technology**: Express.js + Node.js 20
+    
+    **Purpose**: Main business logic and data management
+  </Card>
+  
+  <Card title="WhatsApp Bot" icon="robot">
+    **Container**: `gpt4-ambiotec-bot`
+    
+    **Port**: 4500
+    
+    **Technology**: Express.js + OpenAI + Socket.IO
+    
+    **Purpose**: AI-powered customer conversations
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card title="Frontend" icon="browser">
+    **Container**: (Development only)
+    
+    **Port**: 5173
+    
+    **Technology**: React 18 + Vite + Material-UI
+    
+    **Purpose**: User interface and interaction
+  </Card>
+  
+  <Card title="Redis" icon="bolt">
+    **Container**: `ambiotec-redis`
+    
+    **Port**: 6379
+    
+    **Technology**: Redis 7 Alpine
+    
+    **Purpose**: Cache, sessions, job queues
+  </Card>
+</CardGroup>
+
+## Backend API Service
+
+### Service Structure
+
+The backend API (`Backend/web-ambiotec`) is the core of AmbioSys, handling all business operations.
+
+```
+Backend/web-ambiotec/
+├── src/
+│   ├── app.js                 # Express app setup
+│   ├── config/
+│   │   ├── db.js             # PostgreSQL + Redis connections
+│   │   └── constant.js       # Configuration constants
+│   ├── middleware/
+│   │   ├── auth.js           # JWT authentication
+│   │   └── logApiUsage.js    # API usage logging
+│   ├── routes/
+│   │   ├── auth.js           # Login, register, sessions
+│   │   ├── customer.js       # Customer management
+│   │   ├── serviceRequests.js # Service request tracking
+│   │   ├── quotations.js     # Quotation management
+│   │   ├── credits.js        # Credit applications
+│   │   ├── payments.js       # Payment processing
+│   │   ├── whatsapp.js       # WhatsApp integration
+│   │   ├── dashboard.js      # Analytics and metrics
+│   │   └── ... (20+ more)
+│   ├── controllers/          # Business logic
+│   ├── services/             # External integrations
+│   ├── jobs/
+│   │   └── cronJobs.js       # Scheduled tasks
+│   └── views/                # EJS templates
+├── package.json
+└── Dockerfile
+```
+
+### Key Features
+
+<Accordion title="Authentication & Authorization">
+  **Implementation**: `src/middleware/auth.js`
+  
+  - JWT-based authentication
+  - Session management with Redis (`connect-redis`)
+  - Role-based access control (RBAC)
+  - Permission system with module-level granularity
+  
+  ```javascript
+  // From src/middleware/auth.js
+  export const requireAuth = (req, res, next) => {
+    if (!req.session?.user) {
+      return res.status(401).json({ error: 'No autenticado' });
+    }
+    req.user = req.session.user;
+    next();
+  };
+  ```
+</Accordion>
+
+<Accordion title="Database Connection Management">
+  **Implementation**: `src/config/db.js`
+  
+  - PostgreSQL connection pooling with retry logic
+  - Configurable pool size (default 20 connections)
+  - SSL support for cloud databases (AWS RDS)
+  - Automatic reconnection with exponential backoff
+  - Graceful shutdown handling
+  
+  ```javascript
+  // From src/config/db.js
+  const pgPool = new Pool({
+    host: constants.DB.PG_HOST,
+    port: constants.DB.PG_PORT || 5432,
+    user: constants.DB.PG_USER,
+    password: constants.DB.PG_PASSWORD,
+    database: constants.DB.PG_DATABASE_AMBIOTEC,
+    max: parseInt(process.env.PG_POOL_MAX || '20', 10),
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 30000,
+    ssl: { rejectUnauthorized: false }
+  });
+  ```
+</Accordion>
+
+<Accordion title="API Routes & Middleware">
+  **Implementation**: `src/app.js`
+  
+  All routes are protected with authentication and API usage logging:
+  
+  ```javascript
+  // From src/app.js (lines 118-146)
+  app.use('/api', authRouter);
+  app.use('/api/customer', requireAuth, logApiUsage, customerRouter);
+  app.use('/api/user', requireAuth, logApiUsage, userRouter);
+  app.use('/api/serviceRequests', requireAuth, logApiUsage, serviceRequestRouter);
+  app.use('/api/quotations', requireAuth, logApiUsage, quotationRouter);
+  app.use('/api/credits', requireAuth, logApiUsage, creditsRouter);
+  app.use('/api/payments', requireAuth, logApiUsage, paymentsRouter);
+  app.use('/api/whatsapp', whatsappRouter); // Mixed public/protected
+  app.use('/api/dashboard', requireAuth, logApiUsage, dashboardRouter);
+  // ... 15+ more routes
+  ```
+</Accordion>
+
+<Accordion title="Scheduled Jobs">
+  **Implementation**: `src/jobs/cronJobs.js`
+  
+  - Quotation follow-up reminders
+  - License expiration notifications
+  - SLA deadline monitoring
+  - Overdue service request alerts
+  
+  Uses `node-cron` for scheduling and `BullMQ` for reliable job execution.
+</Accordion>
+
+### Key Dependencies
+
+<CodeGroup>
+```json Backend Dependencies (package.json)
+{
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.10.0",
+    "redis": "^4.6.5",
+    "ioredis": "^5.8.2",
+    "bullmq": "^5.66.4",
+    "jsonwebtoken": "^9.0.0",
+    "bcrypt": "^6.0.0",
+    "express-session": "^1.17.3",
+    "connect-redis": "^7.0.0",
+    "@aws-sdk/client-s3": "^3.911.0",
+    "openai": "^4.104.0",
+    "axios": "^1.13.2",
+    "nodemailer": "^7.0.6",
+    "puppeteer": "^23.11.1",
+    "node-cron": "^3.0.3",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
+```
+</CodeGroup>
+
+## WhatsApp Bot Service
+
+### Service Structure
+
+The WhatsApp bot (`Backend/gpt4-ambiotec-bot`) provides AI-powered customer support.
+
+```
+Backend/gpt4-ambiotec-bot/
+├── src/
+│   ├── app.js                # Express + Socket.IO setup
+│   ├── routes/
+│   │   └── webhook.js        # WhatsApp webhook handlers
+│   ├── controllers/
+│   │   └── webhookController.js  # Message processing
+│   ├── services/
+│   │   └── openai.js         # GPT-4 integration
+│   └── config/
+│       └── db.js             # Database connections
+├── package.json
+└── Dockerfile
+```
+
+### Real-Time Architecture
+
+<Steps>
+  <Step title="WhatsApp Message Received">
+    Meta's WhatsApp Business API sends a POST request to `/webhook`:
+    
+    ```javascript
+    POST http://your-domain:4500/webhook
+    {
+      "entry": [{
+        "changes": [{
+          "value": {
+            "messages": [{
+              "from": "50370123456",
+              "text": { "body": "Necesito ayuda con mi cotización" }
+            }]
+          }
+        }]
+      }]
+    }
+    ```
+  </Step>
+  
+  <Step title="Message Processing">
+    The webhook controller:
+    1. Validates the request signature
+    2. Extracts message content and sender
+    3. Retrieves conversation context from Redis
+    4. Queries customer data from PostgreSQL
+  </Step>
+  
+  <Step title="GPT-4 Response Generation">
+    Context is sent to OpenAI:
+    
+    ```javascript
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        { role: "system", content: "You are a helpful Ambiotec assistant..." },
+        ...conversationHistory,
+        { role: "user", content: userMessage }
+      ]
+    });
+    ```
+  </Step>
+  
+  <Step title="Real-Time Broadcast">
+    Response is sent via Socket.IO to all connected clients:
+    
+    ```javascript
+    // From src/app.js (line 56)
+    io.emit("chat:new-message-chatweb", response);
+    ```
+    
+    And also sent back to WhatsApp via Meta's API.
+  </Step>
+</Steps>
+
+### Socket.IO Events
+
+<AccordionGroup>
+  <Accordion title="Internal Chat: chat:send-message">
+    **Emitted by**: Frontend (internal team chat)
+    
+    **Handled by**: Bot service
+    
+    ```javascript
+    // From src/app.js (lines 52-57)
+    socket.on("chat:send-message", async (data) => {
+      console.log("📩 Mensaje recibido:", data);
+      const response = await handleWebhook(data);
+      io.emit("chat:new-message-chatweb", response);
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="External Chat: chat:send-message-chatweb">
+    **Emitted by**: Frontend (customer-facing web chat)
+    
+    **Handled by**: Bot service with GPT-4 processing
+    
+    ```javascript
+    // From src/app.js (lines 60-65)
+    socket.on("chat:send-message-chatweb", async(data) => {
+      console.log("📩 Mensaje recibido desde chat web:", data);
+      const response = await handleWebhook(data);
+      io.emit("chat:new-message-chatweb", response);
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Frontend Application
+
+### Technology Stack
+
+<CodeGroup>
+```json Frontend Dependencies (package.json)
+{
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.30.1",
+    "@mui/material": "^7.2.0",
+    "@mui/icons-material": "^7.2.0",
+    "@mui/x-data-grid": "^8.9.1",
+    "@mui/x-date-pickers": "^8.9.0",
+    "axios": "^1.10.0",
+    "socket.io-client": "^4.8.1",
+    "react-hook-form": "^7.61.1",
+    "yup": "^1.6.1",
+    "react-hot-toast": "^2.5.2",
+    "dayjs": "^1.11.13",
+    "framer-motion": "^12.23.3"
+  },
+  "devDependencies": {
+    "vite": "^7.0.4",
+    "@vitejs/plugin-react": "^4.0.0",
+    "tailwindcss": "^4.1.11"
+  }
+}
+```
+</CodeGroup>
+
+### Context Architecture
+
+The frontend uses React Context for state management:
+
+```javascript
+// From src/main.jsx (lines 48-60)
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <AuthProvider>
+    <PermissionProvider>
+      <NotificationsProvider>
+        <ThemeModeProvider>
+          <ThemedApp />
+        </ThemeModeProvider>
+      </NotificationsProvider>
+    </PermissionProvider>
+  </AuthProvider>
+);
+```
+
+<CardGroup cols={2}>
+  <Card title="AuthContext" icon="lock">
+    User authentication state, login/logout, token management
+  </Card>
+  <Card title="PermissionContext" icon="shield">
+    Role-based UI rendering, feature flags, module access
+  </Card>
+  <Card title="NotificationsContext" icon="bell">
+    Real-time notification management and display
+  </Card>
+  <Card title="ThemeModeContext" icon="palette">
+    Dark/light theme toggle with Material-UI integration
+  </Card>
+</CardGroup>
+
+## Data Flow
+
+### Example: Creating a Service Request
+
+<Steps>
+  <Step title="User Submits Form">
+    Frontend sends POST request:
+    
+    ```typescript
+    POST /api/serviceRequests
+    Authorization: Bearer <jwt-token>
+    
+    {
+      "customer_id": 123,
+      "service_type_id": 2,
+      "description": "Necesito mantenimiento de PTAR",
+      "requested_delivery_date": "2026-03-15",
+      "priority": "high"
+    }
+    ```
+  </Step>
+  
+  <Step title="Backend Validates & Processes">
+    1. `requireAuth` middleware verifies JWT
+    2. `logApiUsage` middleware logs the request
+    3. Route handler validates input with `express-validator`
+    4. Business logic in controller
+  </Step>
+  
+  <Step title="Database Transaction">
+    Stored procedure called:
+    
+    ```sql
+    SELECT * FROM db_ambiotec.sp_create_service_request(
+      $1, $2, $3, $4, $5
+    );
+    ```
+    
+    This:
+    - Inserts into `service_requests` table
+    - Creates initial status entry
+    - Calculates SLA deadlines
+    - Triggers notification job
+  </Step>
+  
+  <Step title="Job Queue & Notifications">
+    BullMQ job added to Redis:
+    
+    ```javascript
+    await notificationQueue.add('notify-service-request', {
+      request_id: newRequest.request_id,
+      notification_group_id: 2
+    });
+    ```
+    
+    Worker sends emails to assigned vendors.
+  </Step>
+  
+  <Step title="Real-Time Dashboard Update">
+    Backend emits event (if Socket.IO enabled):
+    
+    ```javascript
+    io.emit('service-request:created', newRequest);
+    ```
+    
+    Frontend dashboard updates automatically.
+  </Step>
+</Steps>
+
+## Database Architecture
+
+### Schema Structure
+
+PostgreSQL database with the `db_ambiotec` schema:
+
+<Tabs>
+  <Tab title="Core Tables">
+    - `users` - System users with roles and permissions
+    - `customers` - Customer organizations
+    - `contacts` - Customer contact persons
+    - `departments` - Geographic departments
+    - `municipio` - Municipalities within departments
+    - `roles` - User roles with descriptions
+    - `modules` - System modules for permissions
+  </Tab>
+  
+  <Tab title="Service Management">
+    - `service_requests` - Service request tracking
+    - `service_request_assignments` - Vendor assignments
+    - `service_request_deadlines` - SLA deadline tracking
+    - `service_request_quotations` - Quotations for requests
+    - `sla_policies` - SLA policy definitions
+    - `incidents` - Incident reports
+  </Tab>
+  
+  <Tab title="Sales & Finance">
+    - `quotations` - Sales quotations
+    - `quotation_followup` - Follow-up history
+    - `products` - Product catalog
+    - `sales_lines` - Sales territory management
+    - `credits` - Credit applications
+    - `payments` - Payment tracking
+  </Tab>
+  
+  <Tab title="Communication">
+    - `whatsapp_conversations` - WhatsApp chat history
+    - `whatsapp_messages` - Individual messages
+    - `notifications` - System notifications
+    - `notification_groups` - Notification distribution lists
+    - `mail_history` - Email sending logs
+  </Tab>
+</Tabs>
+
+### Stored Procedures
+
+Business logic encapsulated in PostgreSQL functions:
+
+```sql
+-- Example: Get service requests with filters
+SELECT * FROM db_ambiotec.fn_get_service_requests(
+  p_request_id INT,
+  p_customer_id INT,
+  p_status_id INT,
+  p_from_date TIMESTAMPTZ,
+  p_to_date TIMESTAMPTZ,
+  -- ... more parameters
+);
+```
+
+Located in `DB/Functions_StoredProcedures/`:
+- `SP_ServiceRequest.sql`
+- `SP_Quotations.sql`
+- `SP_Customers.sql`
+- `SP_Creditos.sql`
+- `SP_Payments.sql`
+- And more...
+
+## Docker Orchestration
+
+### Network Architecture
+
+```yaml
+# From docker-compose.yml
+networks:
+  ambio_net:
+    driver: bridge
+```
+
+All services communicate over the `ambio_net` Docker network:
+- Backend → Redis (via hostname `redis`)
+- Bot → Redis (via hostname `redis`)
+- Backend → PostgreSQL (external host)
+- Bot → PostgreSQL (external host)
+
+### Volume Management
+
+<Accordion title="Backend Volume Mounts">
+  ```yaml
+  # From docker-compose.yml (lines 36-40)
+  volumes:
+    # Live code for hot-reload with nodemon
+    - ./Backend/web-ambiotec:/usr/src/app
+    # Preserve container's node_modules (avoid conflicts with host)
+    - backend_node_modules:/usr/src/app/node_modules
+  ```
+</Accordion>
+
+<Accordion title="Redis Persistence">
+  ```yaml
+  volumes:
+    - redis_data:/data
+  ```
+  
+  Ensures Redis data survives container restarts.
+</Accordion>
+
+## Security Considerations
+
+<Warning>
+  These security measures are implemented in AmbioSys:
+</Warning>
+
+<AccordionGroup>
+  <Accordion title="Authentication & Sessions">
+    - JWT tokens with configurable expiration
+    - Secure session storage in Redis
+    - Password hashing with `bcrypt` (work factor 10)
+    - HTTPS enforcement in production
+  </Accordion>
+  
+  <Accordion title="Input Validation">
+    - `express-validator` for all API inputs
+    - SQL injection prevention via parameterized queries
+    - XSS protection with DOMPurify on frontend
+    - File upload validation (MIME type, size limits)
+  </Accordion>
+  
+  <Accordion title="API Security">
+    - Rate limiting (TODO: implement with `express-rate-limit`)
+    - CORS configuration for allowed origins
+    - Request size limits (50MB for file uploads)
+    - API usage logging for audit trails
+  </Accordion>
+  
+  <Accordion title="Sensitive Data Handling">
+    - Query parameters sanitized in logs:
+    
+    ```javascript
+    // From src/app.js (lines 49-68)
+    const SENSITIVE_QUERY_PARAMS = new Set([
+      "token", "access_token", "refresh_token", "authorization"
+    ]);
+    
+    const sanitizeUrl = (rawUrl) => {
+      // Replaces sensitive params with [REDACTED]
+    };
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Performance Optimizations
+
+<CardGroup cols={2}>
+  <Card title="Database Connection Pooling" icon="database">
+    20 concurrent connections with automatic retry and backoff
+  </Card>
+  <Card title="Redis Caching" icon="bolt">
+    Session data, conversation context, and frequently accessed data
+  </Card>
+  <Card title="Job Queue Processing" icon="list">
+    Asynchronous email sending and notification processing with BullMQ
+  </Card>
+  <Card title="Frontend Code Splitting" icon="scissors">
+    React lazy loading for routes and heavy components
+  </Card>
+</CardGroup>
+
+## Monitoring & Logging
+
+<Tabs>
+  <Tab title="Backend Logs">
+    **Morgan** HTTP request logging:
+    
+    ```
+    GET /api/dashboard/metrics 200 1234 - 45.123 ms
+    POST /api/serviceRequests 201 456 - 123.456 ms
+    ```
+    
+    Custom application logs:
+    
+    ```javascript
+    console.log('✅ Servidor Express corriendo en http://localhost:3000');
+    console.log('✔ Conectado a PostgreSQL');
+    console.log('✔ Conectado a Redis');
+    ```
+  </Tab>
+  
+  <Tab title="Bot Logs">
+    Socket.IO connection tracking:
+    
+    ```javascript
+    console.log('🟢 Cliente conectado:', socket.id);
+    console.log('📩 Mensaje recibido:', data);
+    console.log('✉️ Respuesta generada:', response);
+    console.log('🔴 Cliente desconectado:', socket.id);
+    ```
+  </Tab>
+  
+  <Tab title="Database Query Logs">
+    Enabled via PostgreSQL configuration:
+    
+    ```sql
+    -- Log slow queries (>1s)
+    ALTER DATABASE ambiotec_db SET log_min_duration_statement = 1000;
+    ```
+  </Tab>
+</Tabs>
+
+## Deployment Considerations
+
+<Note>
+  For production deployment:
+  
+  1. **Build production images**:
+     ```bash
+     docker build -f Dockerfile.prod -t alvarosp24/ambiotec-backend:prod .
+     ```
+  
+  2. **Environment-specific configs**:
+     - Use secrets management (AWS Secrets Manager, HashiCorp Vault)
+     - Enable SSL/TLS for database connections
+     - Set `NODE_ENV=production`
+  
+  3. **Scaling**:
+     - Deploy multiple backend instances behind a load balancer
+     - Use Redis Cluster for high availability
+     - Consider PostgreSQL read replicas for analytics
+  
+  4. **Monitoring**:
+     - Integrate with APM tools (New Relic, Datadog)
+     - Set up health check endpoints
+     - Configure alerting for errors and performance
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/api/auth/overview">
+    Explore detailed endpoint documentation
+  </Card>
+  <Card title="Database Schema" icon="database" href="/database/schema-overview">
+    Deep dive into table structures and relationships
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/deployment/environment-variables">
+    Fine-tune environment variables and settings
+  </Card>
+  <Card title="Docker Setup" icon="rocket" href="/deployment/docker-setup">
+    Production deployment with Docker
+  </Card>
+</CardGroup>

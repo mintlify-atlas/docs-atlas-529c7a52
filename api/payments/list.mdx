@@ -1,0 +1,386 @@
+---
+title: 'List Payments'
+api: 'GET /api/payments'
+description: 'Retrieve a list of payments with advanced filtering options'
+---
+
+Fetches payment records with support for filtering by customer, status, date range, and text search.
+
+## Query Parameters
+
+<ParamField query="paymentId" type="integer">
+  Filter by specific payment ID
+</ParamField>
+
+<ParamField query="customerId" type="integer">
+  Filter by customer ID to see all payments from a specific customer
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by payment status
+  
+  **Possible values:**
+  - `pendiente`: Pending validation
+  - `validado`: Validated by finance team
+  - `rechazado`: Rejected payment
+  - `conciliado`: Reconciled with bank statement
+  - `aplicado`: Applied to customer account
+  - `en_proceso_ach`: ACH transfer in process
+</ParamField>
+
+<ParamField query="dateFrom" type="string">
+  Start date for filtering by transaction date (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField query="dateTo" type="string">
+  End date for filtering by transaction date (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField query="search" type="string">
+  Search term to filter by reference number, notes, or customer name
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Maximum number of records to return
+</ParamField>
+
+<ParamField query="offset" type="integer" default="0">
+  Number of records to skip for pagination
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="payments" type="array">
+  Array of payment objects
+  
+  <Expandable title="Payment Object">
+    <ResponseField name="paymentId" type="integer">
+      Unique identifier for the payment
+    </ResponseField>
+    
+    <ResponseField name="customerId" type="integer">
+      Customer who made the payment
+    </ResponseField>
+    
+    <ResponseField name="customerName" type="string">
+      Name of the customer
+    </ResponseField>
+    
+    <ResponseField name="amount" type="number">
+      Payment amount
+    </ResponseField>
+    
+    <ResponseField name="currency" type="string">
+      Currency code (e.g., GTQ, USD)
+    </ResponseField>
+    
+    <ResponseField name="paymentMethod" type="string">
+      Method used: `deposito`, `transferencia`, `cheque`, `efectivo`, `tarjeta`
+    </ResponseField>
+    
+    <ResponseField name="bankCode" type="string">
+      Bank identifier code
+    </ResponseField>
+    
+    <ResponseField name="bankName" type="string">
+      Full name of the bank
+    </ResponseField>
+    
+    <ResponseField name="reference" type="string">
+      Transaction reference number
+    </ResponseField>
+    
+    <ResponseField name="transactionDate" type="string">
+      Date of the transaction
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Current payment status
+    </ResponseField>
+    
+    <ResponseField name="documentUrl" type="string">
+      S3 URL to the payment receipt document
+    </ResponseField>
+    
+    <ResponseField name="ocrData" type="object">
+      OCR extracted data from the document
+    </ResponseField>
+    
+    <ResponseField name="notes" type="string">
+      Additional notes about the payment
+    </ResponseField>
+    
+    <ResponseField name="invoiceId" type="integer">
+      Associated invoice ID if applicable
+    </ResponseField>
+    
+    <ResponseField name="registeredBy" type="integer">
+      User ID who registered the payment
+    </ResponseField>
+    
+    <ResponseField name="registeredByName" type="string">
+      Name of user who registered the payment
+    </ResponseField>
+    
+    <ResponseField name="validatedBy" type="integer">
+      User ID who validated the payment
+    </ResponseField>
+    
+    <ResponseField name="validatedAt" type="string">
+      Timestamp when payment was validated
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      Timestamp when payment was created
+    </ResponseField>
+    
+    <ResponseField name="updatedAt" type="string">
+      Timestamp of last update
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="total" type="integer">
+  Total number of payments matching the filters (ignoring pagination)
+</ResponseField>
+
+<ResponseField name="totalAmount" type="number">
+  Sum of all payment amounts matching the filters
+</ResponseField>
+
+<RequestExample>
+```bash cURL (All Payments)
+curl --request GET \
+  --url 'https://api.ambiotec.com/api/payments?limit=20&offset=0' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+
+```bash cURL (Filter by Customer & Status)
+curl --request GET \
+  --url 'https://api.ambiotec.com/api/payments?customerId=456&status=pendiente' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+
+```bash cURL (Date Range)
+curl --request GET \
+  --url 'https://api.ambiotec.com/api/payments?dateFrom=2026-03-01&dateTo=2026-03-31' \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+
+```javascript JavaScript
+const params = new URLSearchParams({
+  customerId: '456',
+  status: 'pendiente',
+  limit: '20',
+  offset: '0'
+});
+
+const response = await fetch(`https://api.ambiotec.com/api/payments?${params}`, {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN'
+  }
+});
+
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+params = {
+    'customerId': 456,
+    'status': 'pendiente',
+    'dateFrom': '2026-03-01',
+    'dateTo': '2026-03-31',
+    'limit': 20
+}
+
+response = requests.get(
+    'https://api.ambiotec.com/api/payments',
+    params=params,
+    headers={'Authorization': 'Bearer YOUR_TOKEN'}
+)
+
+data = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "success": true,
+  "payments": [
+    {
+      "paymentId": 1234,
+      "customerId": 456,
+      "customerName": "Juan Pérez",
+      "amount": 1500.00,
+      "currency": "GTQ",
+      "paymentMethod": "transferencia",
+      "bankCode": "BI",
+      "bankName": "Banco Industrial",
+      "reference": "TRX-123456",
+      "transactionDate": "2026-03-03",
+      "status": "pendiente",
+      "documentUrl": "https://s3.amazonaws.com/ambiotec-payments/documents/1234-receipt.pdf",
+      "ocrData": {
+        "extractedAmount": 1500.00,
+        "extractedDate": "2026-03-03",
+        "confidence": {
+          "amount": 0.95
+        }
+      },
+      "notes": "Pago parcial de factura 789",
+      "invoiceId": 789,
+      "registeredBy": 42,
+      "registeredByName": "María García",
+      "validatedBy": null,
+      "validatedAt": null,
+      "createdAt": "2026-03-03T15:30:00Z",
+      "updatedAt": "2026-03-03T15:30:00Z"
+    },
+    {
+      "paymentId": 1235,
+      "customerId": 456,
+      "customerName": "Juan Pérez",
+      "amount": 2500.00,
+      "currency": "GTQ",
+      "paymentMethod": "deposito",
+      "bankCode": "BAM",
+      "bankName": "Banco de América Central",
+      "reference": "DEP-789012",
+      "transactionDate": "2026-03-02",
+      "status": "validado",
+      "documentUrl": "https://s3.amazonaws.com/ambiotec-payments/documents/1235-receipt.jpg",
+      "ocrData": null,
+      "notes": null,
+      "invoiceId": 788,
+      "registeredBy": 42,
+      "registeredByName": "María García",
+      "validatedBy": 50,
+      "validatedAt": "2026-03-03T09:15:00Z",
+      "createdAt": "2026-03-02T16:45:00Z",
+      "updatedAt": "2026-03-03T09:15:00Z"
+    }
+  ],
+  "total": 2,
+  "totalAmount": 4000.00
+}
+```
+
+```json 401 Unauthorized
+{
+  "success": false,
+  "error": "Usuario no autenticado"
+}
+```
+
+```json 500 Error
+{
+  "success": false,
+  "error": "Error al obtener los pagos",
+  "details": "Database connection timeout"
+}
+```
+</ResponseExample>
+
+## Business Logic
+
+### Filtering Capabilities
+
+The list endpoint supports powerful filtering:
+
+**By Customer**: Get all payments from a specific customer
+```
+?customerId=456
+```
+
+**By Status**: Filter by payment lifecycle stage
+```
+?status=pendiente
+```
+
+**By Date Range**: Find payments within a time period
+```
+?dateFrom=2026-03-01&dateTo=2026-03-31
+```
+
+**By Search Term**: Search across reference numbers, notes, and customer names
+```
+?search=TRX-123
+```
+
+**Combined Filters**: Apply multiple filters together
+```
+?customerId=456&status=validado&dateFrom=2026-03-01
+```
+
+### Pagination
+
+For handling large result sets:
+- Default page size: 10 records
+- Maximum page size: 100 records
+- Use `offset` to navigate pages: `offset = page * limit`
+- The `total` field shows total matching records across all pages
+
+### Aggregate Calculations
+
+- `total`: Count of all payments matching filters
+- `totalAmount`: Sum of all payment amounts (useful for reconciliation)
+- Calculations ignore pagination (apply to all matching records)
+
+### Payment Status Workflow
+
+Typical payment flow:
+1. **pendiente** → Payment registered, needs review
+2. **validado** → Finance verified payment is legitimate
+3. **conciliado** → Matched with bank statement
+4. **aplicado** → Applied to customer account
+
+Alternative paths:
+- **rechazado** → Payment rejected (duplicate, fraud, error)
+- **en_proceso_ach** → ACH transfer initiated but not completed
+
+### OCR Data Visibility
+
+The `ocrData` field contains:
+- Extracted values from document OCR
+- Confidence scores for each field
+- Useful for auditing and quality control
+- Compare OCR values with manual corrections
+
+## Use Cases
+
+### Daily Payment Processing
+```
+GET /api/payments?status=pendiente&dateFrom=2026-03-03&dateTo=2026-03-03
+```
+Get all pending payments from today for validation.
+
+### Customer Account Reconciliation
+```
+GET /api/payments?customerId=456&status=aplicado
+```
+View all applied payments for a customer's account.
+
+### Monthly Financial Reporting
+```
+GET /api/payments?dateFrom=2026-03-01&dateTo=2026-03-31&status=validado
+```
+Get all validated payments for the month (use `totalAmount` for revenue).
+
+### Search for Specific Transaction
+```
+GET /api/payments?search=TRX-123456
+```
+Find payment by reference number.
+
+## Related Endpoints
+
+- [Create Payment](/api/payments/create) - Register a new payment
+- [Credits & Payments Feature](/features/credits-payments) - Learn about payment processing workflow

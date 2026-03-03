@@ -1,0 +1,247 @@
+---
+title: 'Introduction to AmbioSys'
+description: 'Business process management system for Ambiotec S.A. - Customer tracking, service requests, quotations, and AI-powered WhatsApp integration'
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="AmbioSys Hero Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="AmbioSys Hero Dark"
+/>
+
+## Welcome to AmbioSys
+
+AmbioSys is a comprehensive business process management system designed specifically for Ambiotec S.A., providing end-to-end management of customer relationships, service requests, quotations, and financial operations with integrated AI-powered communication.
+
+<CardGroup cols={2}>
+  <Card
+    title="Customer Management"
+    icon="users"
+    href="/features/customer-management"
+  >
+    Track customers, contacts, and locations with geographic integration and department-based organization.
+  </Card>
+  <Card
+    title="Service Requests"
+    icon="clipboard-list"
+    href="/features/service-requests"
+  >
+    Manage service requests with SLA policies, automatic deadline tracking, and multi-vendor assignments.
+  </Card>
+  <Card
+    title="Quotations & Sales"
+    icon="file-invoice-dollar"
+    href="/features/quotations"
+  >
+    Create quotations, track follow-ups, and manage the complete sales lifecycle with automated reminders.
+  </Card>
+  <Card
+    title="AI WhatsApp Bot"
+    icon="comment-dots"
+    href="/features/whatsapp-bot"
+  >
+    GPT-4 powered WhatsApp bot for customer support with real-time Socket.IO integration.
+  </Card>
+</CardGroup>
+
+## Core Capabilities
+
+<AccordionGroup>
+  <Accordion title="Customer & Contact Management">
+    - Complete customer profiles with document types and tax IDs
+    - Multiple contacts per customer with role assignments
+    - Geographic location tracking with departments and municipalities
+    - License management with expiration tracking
+    - Customer zones and sales territory management
+  </Accordion>
+
+  <Accordion title="Service Request Lifecycle">
+    - Multi-status workflow (unconfirmed → confirmed → in progress → completed)
+    - SLA policy enforcement with automatic deadline calculations
+    - Vendor assignments with notification groups
+    - Post-rejection follow-up tracking
+    - Requested delivery date monitoring
+    - Real-time status updates via dashboard
+  </Accordion>
+
+  <Accordion title="Quotation Management">
+    - Product catalog with pricing
+    - Sales line tracking
+    - Quotation templates with document generation
+    - Status workflow (draft → sent → accepted → rejected → finalized)
+    - Automated follow-up reminders via cron jobs
+    - Public quotation acceptance links
+  </Accordion>
+
+  <Accordion title="Financial Operations">
+    - Credit application processing
+    - Payment tracking and history
+    - Credit limit management
+    - Integration with quotations for financial approval
+  </Accordion>
+
+  <Accordion title="AI-Powered Communication">
+    - WhatsApp webhook integration (Meta Business API)
+    - GPT-4 powered conversational responses
+    - Real-time message handling with Socket.IO
+    - Chat history and context management with Redis
+    - Both external (customer) and internal chat support
+  </Accordion>
+
+  <Accordion title="Analytics & Monitoring">
+    - Real-time dashboard with key metrics
+    - SLA monitoring views
+    - Overdue follow-up tracking
+    - Unconfirmed requests overview
+    - API usage logging
+    - System event logs
+  </Accordion>
+</AccordionGroup>
+
+## Technology Stack
+
+<CardGroup cols={3}>
+  <Card title="Backend API" icon="server">
+    **Express.js** with Node.js 20
+    
+    - RESTful API architecture
+    - JWT authentication
+    - Session management with Redis
+    - Swagger API documentation
+  </Card>
+  
+  <Card title="WhatsApp Bot" icon="robot">
+    **Express.js + OpenAI**
+    
+    - GPT-4 integration
+    - Socket.IO real-time events
+    - Webhook handling
+    - Redis for chat context
+  </Card>
+  
+  <Card title="Frontend" icon="browser">
+    **React + Vite**
+    
+    - Material-UI components
+    - React Router v6
+    - Context-based state management
+    - PWA support with offline mode
+  </Card>
+</CardGroup>
+
+<CardGroup cols={3}>
+  <Card title="Database" icon="database">
+    **PostgreSQL**
+    
+    - Schema: `db_ambiotec`
+    - Stored procedures for business logic
+    - Views for SLA monitoring
+    - Full ACID compliance
+  </Card>
+  
+  <Card title="Cache & Queue" icon="bolt">
+    **Redis**
+    
+    - Session storage
+    - BullMQ job queues
+    - Chat context caching
+    - Rate limiting
+  </Card>
+  
+  <Card title="Orchestration" icon="docker">
+    **Docker Compose**
+    
+    - Multi-container setup
+    - Hot-reload for development
+    - Network isolation
+    - Volume persistence
+  </Card>
+</CardGroup>
+
+## Key Integrations
+
+<Steps>
+  <Step title="WhatsApp Business API">
+    Meta's official API for receiving and sending WhatsApp messages with webhook verification.
+  </Step>
+  <Step title="OpenAI GPT-4">
+    Natural language processing for intelligent customer support responses.
+  </Step>
+  <Step title="AWS S3">
+    File storage with presigned URLs for document uploads and attachments.
+  </Step>
+  <Step title="Google APIs">
+    Authentication and calendar integration for scheduling.
+  </Step>
+  <Step title="Nodemailer">
+    Email notifications for quotations, reminders, and system alerts.
+  </Step>
+  <Step title="Puppeteer">
+    PDF generation for quotations and reports.
+  </Step>
+</Steps>
+
+## Architecture Highlights
+
+<Note>
+  AmbioSys follows a **microservices architecture** with separation of concerns:
+  - **Backend API** (`ambiotec-backend` on port 3000) handles business logic and data
+  - **WhatsApp Bot** (`gpt4-ambiotec-bot` on port 4500) manages AI conversations
+  - **Frontend** (Vite dev server on port 5173) provides the user interface
+  - **Redis** (port 6379) enables inter-service communication and caching
+</Note>
+
+## Getting Started
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick Start"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get AmbioSys running locally in under 5 minutes with Docker Compose.
+  </Card>
+  <Card
+    title="Architecture Overview"
+    icon="diagram-project"
+    href="/architecture"
+  >
+    Understand the microservices structure and how components interact.
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card
+    title="API Reference"
+    icon="code"
+    href="/api/auth/overview"
+  >
+    Explore the REST API endpoints with interactive Swagger documentation.
+  </Card>
+  <Card
+    title="Database Schema"
+    icon="database"
+    href="/database/schema-overview"
+  >
+    Learn about the database structure and tables.
+  </Card>
+</CardGroup>
+
+## Who Uses AmbioSys?
+
+AmbioSys is used by **Ambiotec S.A.** teams including:
+
+- **Sales Teams** - Manage quotations, follow-ups, and customer communications
+- **Service Coordinators** - Track service requests and vendor assignments
+- **Customer Support** - Handle incidents and WhatsApp conversations
+- **Finance Department** - Process credits and payments
+- **Administrators** - Configure roles, permissions, SLA policies, and notification groups
+
+<Tip>
+  Ready to dive in? Start with the [Quick Start Guide](/quickstart) to get your local environment set up.
+</Tip>

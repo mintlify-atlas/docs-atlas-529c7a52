@@ -1,0 +1,547 @@
+---
+title: "WhatsApp Bot"
+description: "Automated customer communication via WhatsApp Business API"
+icon: "message"
+---
+
+## Overview
+
+The WhatsApp Bot integrates with Meta's WhatsApp Business API to enable automated and manual customer communication. It supports template messages, conversation management, and AI-powered responses.
+
+<CardGroup cols={2}>
+  <Card title="Template Messages" icon="file-lines">
+    Send pre-approved templates for notifications
+  </Card>
+  <Card title="Conversation Inbox" icon="inbox">
+    Manage customer conversations in one place
+  </Card>
+  <Card title="AI Assistant" icon="robot">
+    Automated responses for common inquiries
+  </Card>
+  <Card title="Request Integration" icon="link">
+    Link conversations to service requests
+  </Card>
+</CardGroup>
+
+---
+
+## How It Works
+
+```mermaid
+graph TD
+    A[Customer sends WhatsApp message] --> B[Meta Webhook]
+    B --> C[AmbioSys receives webhook]
+    C --> D{Message type?}
+    D -->|Text| E[Process text message]
+    D -->|Button/Interactive| F[Process button response]
+    E --> G{Has AI context?}
+    G -->|Yes| H[AI generates response]
+    G -->|No| I[Route to inbox]
+    H --> J[Send reply to customer]
+    F --> K[Execute button action]
+```
+
+---
+
+## Template Messages
+
+WhatsApp templates are pre-approved message formats used for business-initiated conversations.
+
+### Available Templates
+
+<AccordionGroup>
+  <Accordion title="nueva_solicitud_de_servicio">
+    Notifies vendors of new service request assignments.
+    
+    **Parameters:**
+    1. Request ID
+    2. Service type
+    3. Customer name
+    4. Contact phone
+    5. Address
+    6. Requested delivery date
+    
+    **Button:** Link to request details
+  </Accordion>
+  
+  <Accordion title="solicitud_recibida_cliente">
+    Confirms receipt of customer's service request.
+    
+    **Parameters:**
+    1. Customer name
+    2. Request ID
+    3. Service type
+    4. Requested date
+    5. Contact email
+    
+    **Header:** Brand logo image
+  </Accordion>
+  
+  <Accordion title="ptar_formulario_enviado">
+    Sends PTAR technical questionnaire link to customer.
+    
+    **Parameters:**
+    1. Customer name
+    2. Form URL
+    3. Vendor name
+    4. Vendor phone
+    
+    **Button:** Form link with UUID
+  </Accordion>
+  
+  <Accordion title="solicitud_aprobada_operaciones">
+    Notifies vendor that operations approved a service request.
+    
+    **Parameters:**
+    1. Vendor name
+    2. Request ID
+    3. Approved delivery date
+    
+    **Button:** Link to request details
+  </Accordion>
+  
+  <Accordion title="reasignacion_removida">
+    Alerts vendor that a request was reassigned to someone else.
+    
+    **Parameters:**
+    1. Vendor first name
+    2. Request ID
+    3. Service type
+  </Accordion>
+</AccordionGroup>
+
+### Sending a Template
+
+<Steps>
+  <Step title="Navigate to WhatsApp Section">
+    Access WhatsApp tools from the main menu.
+  </Step>
+  
+  <Step title="Select Template">
+    Choose from approved templates list.
+  </Step>
+  
+  <Step title="Add Recipients">
+    Enter phone numbers or select from contacts.
+  </Step>
+  
+  <Step title="Fill Parameters">
+    Provide values for each template variable.
+  </Step>
+  
+  <Step title="Send">
+    Messages are dispatched via Meta API.
+  </Step>
+</Steps>
+
+<CodeGroup>
+```javascript Single recipient
+POST /api/whatsapp/send-template
+{
+  "templateName": "nueva_solicitud_de_servicio",
+  "languageCode": "en_US",
+  "components": [
+    {
+      "type": "body",
+      "parameters": [
+        { "type": "text", "text": "123" },
+        { "type": "text", "text": "Fumigation" },
+        { "type": "text", "text": "John Doe" },
+        { "type": "text", "text": "+50212345678" },
+        { "type": "text", "text": "123 Main St" },
+        { "type": "text", "text": "2024-12-15" }
+      ]
+    },
+    {
+      "type": "button",
+      "sub_type": "url",
+      "index": "0",
+      "parameters": [
+        { "type": "text", "text": "abc-123-uuid" }
+      ]
+    }
+  ],
+  "recipients": [
+    { "phoneNumber": "+50298765432", "requestId": 123 }
+  ]
+}
+```
+
+```javascript Bulk send
+POST /api/whatsapp/send-template
+{
+  "templateName": "solicitud_recibida_cliente",
+  "languageCode": "es",
+  "components": [...],
+  "recipients": [
+    { "phoneNumber": "+50212345678" },
+    { "phoneNumber": "+50298765432" },
+    { "phoneNumber": "+50287654321" }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Conversation Management
+
+### Viewing Conversations
+
+All WhatsApp conversations are centralized in the inbox:
+
+<Accordion title="Conversation List">
+  ```javascript GET /api/whatsapp/conversations?status=active&limit=50
+  ```
+  
+  Displays:
+  - Customer name and phone
+  - Last message preview
+  - Unread count
+  - Assigned agent
+  - Linked service request (if any)
+</Accordion>
+
+<Accordion title="Conversation Detail">
+  ```javascript GET /api/whatsapp/conversations/:conversationId
+  ```
+  
+  Shows:
+  - Full message history
+  - Customer information
+  - Conversation metadata
+  - Assignment status
+</Accordion>
+
+### Conversation Statuses
+
+<AccordionGroup>
+  <Accordion title="Active">
+    Ongoing conversations requiring attention or follow-up.
+  </Accordion>
+  
+  <Accordion title="Archived">
+    Resolved but kept for reference. Can be reopened if customer replies.
+  </Accordion>
+  
+  <Accordion title="Closed">
+    Completed and no longer active. Not reopened automatically.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Sending Messages
+
+### Manual Reply
+
+Respond to customer messages from the conversation view:
+
+<Steps>
+  <Step title="Open Conversation">
+    Click on the conversation in the inbox.
+  </Step>
+  
+  <Step title="Type Message">
+    Enter your response in the text box.
+  </Step>
+  
+  <Step title="Send">
+    Message is delivered via WhatsApp Business API.
+  </Step>
+</Steps>
+
+```javascript API call
+POST /api/whatsapp/conversations/:conversationId/messages
+{
+  "content": "Hello! How can I help you today?",
+  "messageType": "text"
+}
+```
+
+### Direct Message
+
+Start a new conversation:
+
+```javascript
+POST /api/whatsapp/send
+{
+  "phoneNumber": "+50212345678",
+  "content": "Thank you for contacting us!",
+  "requestId": 123
+}
+```
+
+<Note>
+  WhatsApp's 24-hour window applies: You can only send free-form messages within 24 hours of the customer's last message. After that, use templates.
+</Note>
+
+---
+
+## Assignment and Routing
+
+### Assign Conversation
+
+Route conversations to specific agents:
+
+<Steps>
+  <Step title="Open Conversation">
+    View the conversation details.
+  </Step>
+  
+  <Step title="Click 'Assign'">
+    Opens agent selection dialog.
+  </Step>
+  
+  <Step title="Select Agent">
+    Choose the user to handle this conversation.
+  </Step>
+  
+  <Step title="Confirm">
+    Conversation moves to agent's inbox.
+  </Step>
+</Steps>
+
+```javascript
+PUT /api/whatsapp/conversations/:conversationId/assign
+{
+  "userId": 456
+}
+```
+
+### Link to Service Request
+
+Connect a conversation to an existing service request:
+
+```javascript
+PUT /api/whatsapp/conversations/:conversationId/link-request
+{
+  "requestId": 789
+}
+```
+
+This enables:
+- Viewing conversation from request page
+- Automatic context in AI responses
+- Better tracking of customer interactions
+
+---
+
+## Webhook Configuration
+
+The WhatsApp webhook receives events from Meta:
+
+### Verification (GET)
+
+```javascript
+GET /api/whatsapp/webhook?hub.mode=subscribe&hub.challenge=xyz&hub.verify_token=YOUR_TOKEN
+```
+
+Meta verifies the webhook URL during setup.
+
+### Incoming Events (POST)
+
+```javascript
+POST /api/whatsapp/webhook
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "WABA_ID",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": { ... },
+            "messages": [
+              {
+                "from": "50212345678",
+                "id": "wamid.xyz",
+                "timestamp": "1700000000",
+                "text": { "body": "Hello" },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}
+```
+
+The system automatically:
+1. Creates or updates conversation
+2. Saves the message
+3. Triggers AI response (if enabled)
+4. Sends notifications to assigned agents
+
+---
+
+## AI-Powered Responses
+
+The bot can use GPT-4 to generate contextual responses:
+
+<Accordion title="How It Works">
+  1. Customer sends message
+  2. System retrieves conversation history
+  3. GPT-4 analyzes message and context
+  4. Generates appropriate response
+  5. Response is sent to customer
+  6. Human agent can review and override
+</Accordion>
+
+<Accordion title="Context Sources">
+  - Previous conversation messages
+  - Linked service request details
+  - Customer information from database
+  - Company knowledge base (if configured)
+</Accordion>
+
+<Warning>
+  AI responses are marked with a flag. Review important conversations manually.
+</Warning>
+
+---
+
+## Message Types
+
+WhatsApp supports various message formats:
+
+<AccordionGroup>
+  <Accordion title="Text Messages">
+    Plain text communication. Most common type.
+  </Accordion>
+  
+  <Accordion title="Images">
+    Send or receive photos (e.g., service site images).
+  </Accordion>
+  
+  <Accordion title="Documents">
+    Share PDFs or other files (e.g., quotations).
+  </Accordion>
+  
+  <Accordion title="Interactive Buttons">
+    Template messages with clickable buttons for common actions.
+  </Accordion>
+  
+  <Accordion title="Location">
+    Customer can share their location for service delivery.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Read Receipts
+
+Mark conversations as read:
+
+```javascript
+PUT /api/whatsapp/conversations/:conversationId/read
+```
+
+This:
+- Updates unread count
+- Clears notification badge
+- Tracks agent response time
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Respond Quickly">
+    Aim to reply within 1 hour during business hours. Customers expect fast responses on WhatsApp.
+  </Accordion>
+  
+  <Accordion title="Use Templates Wisely">
+    Templates are for business-initiated messages. Use plain messages for ongoing conversations within 24 hours.
+  </Accordion>
+  
+  <Accordion title="Link to Requests">
+    Always link conversations to service requests for better tracking and context.
+  </Accordion>
+  
+  <Accordion title="Assign Strategically">
+    Route conversations to agents familiar with the customer or service type.
+  </Accordion>
+  
+  <Accordion title="Review AI Responses">
+    Check AI-generated messages periodically to ensure quality and accuracy.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Template Approval Process
+
+To create new templates:
+
+<Steps>
+  <Step title="Design Template">
+    Create template in Meta Business Manager with:
+    - Template name
+    - Category (marketing, utility, authentication)
+    - Message content with variables
+    - Optional header, footer, buttons
+  </Step>
+  
+  <Step title="Submit for Review">
+    Meta reviews templates (usually 1-3 business days).
+  </Step>
+  
+  <Step title="Sync to AmbioSys">
+    Once approved, sync templates:
+    ```javascript
+    GET /api/whatsapp/templates
+    ```
+  </Step>
+  
+  <Step title="Use in System">
+    Approved templates appear in the template selection dropdown.
+  </Step>
+</Steps>
+
+---
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Template Rejected">
+    Common reasons:
+    - Contains variable in greeting (not allowed in opening)
+    - Uses promotional language in utility template
+    - Formatting issues or special characters
+    
+    Review Meta's template guidelines and resubmit.
+  </Accordion>
+  
+  <Accordion title="Message Not Delivered">
+    Check:
+    - Phone number format (+502xxxxxxxx)
+    - WhatsApp Business Account status
+    - Customer blocked the number
+    - 24-hour window expired (use template)
+  </Accordion>
+  
+  <Accordion title="Webhook Not Receiving Messages">
+    Verify:
+    - Webhook URL is accessible (HTTPS required)
+    - Verify token matches Meta configuration
+    - Webhook subscriptions include "messages" field
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Service Requests" icon="clipboard-check" href="/features/service-requests">
+    Link WhatsApp conversations to service requests
+  </Card>
+  <Card title="Customer Management" icon="users" href="/features/customer-management">
+    View customer's WhatsApp contact information
+  </Card>
+</CardGroup>

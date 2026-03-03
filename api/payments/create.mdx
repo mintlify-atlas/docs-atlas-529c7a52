@@ -1,0 +1,337 @@
+---
+title: 'Create Payment'
+api: 'POST /api/payments'
+description: 'Register a new payment with optional OCR document processing'
+---
+
+Creates a new payment record with support for automatic data extraction from payment receipt documents using OCR (Optical Character Recognition).
+
+## Body Parameters
+
+### Required Fields
+
+<ParamField body="customerId" type="integer" required>
+  The ID of the customer making the payment
+</ParamField>
+
+### Document Upload (Optional)
+
+<ParamField body="document" type="file">
+  Payment receipt or proof document (JPEG, PNG, or PDF)
+  
+  **Supported formats:**
+  - `image/jpeg`
+  - `image/png`
+  - `application/pdf`
+  
+  **Max size:** 10MB
+  
+  When provided, the system will:
+  - Extract payment details using AWS Textract OCR
+  - Parse amount, date, reference number, bank code
+  - Upload document to S3 for record keeping
+</ParamField>
+
+### Manual Payment Data (Required if no document)
+
+<ParamField body="amount" type="number">
+  Payment amount. Required if document is not provided or OCR fails
+</ParamField>
+
+<ParamField body="currency" type="string" default="GTQ">
+  Currency code (ISO 4217)
+  
+  **Common values:**
+  - `GTQ`: Guatemalan Quetzal
+  - `USD`: US Dollar
+</ParamField>
+
+<ParamField body="paymentMethod" type="string">
+  Method of payment. Required if no document provided
+  
+  **Possible values:**
+  - `deposito`: Bank deposit
+  - `transferencia`: Bank transfer
+  - `cheque`: Check
+  - `efectivo`: Cash
+  - `tarjeta`: Card payment
+</ParamField>
+
+<ParamField body="bankCode" type="string">
+  Bank identifier code
+</ParamField>
+
+<ParamField body="reference" type="string">
+  Payment reference or transaction number
+</ParamField>
+
+<ParamField body="transactionDate" type="string">
+  Date of transaction (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Additional notes or comments about the payment
+</ParamField>
+
+<ParamField body="invoiceId" type="integer">
+  ID of the invoice this payment is for (if applicable)
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if the payment was created successfully
+</ResponseField>
+
+<ResponseField name="payment" type="object">
+  The created payment object
+  
+  <Expandable title="Payment Object">
+    <ResponseField name="paymentId" type="integer">
+      Unique identifier for the payment
+    </ResponseField>
+    
+    <ResponseField name="customerId" type="integer">
+      Customer who made the payment
+    </ResponseField>
+    
+    <ResponseField name="amount" type="number">
+      Payment amount
+    </ResponseField>
+    
+    <ResponseField name="currency" type="string">
+      Currency code
+    </ResponseField>
+    
+    <ResponseField name="paymentMethod" type="string">
+      Method used for payment
+    </ResponseField>
+    
+    <ResponseField name="bankCode" type="string">
+      Bank code if applicable
+    </ResponseField>
+    
+    <ResponseField name="reference" type="string">
+      Transaction reference number
+    </ResponseField>
+    
+    <ResponseField name="transactionDate" type="string">
+      Date of the transaction
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Payment status: `pendiente`, `validado`, `rechazado`, `conciliado`, `aplicado`, `en_proceso_ach`
+    </ResponseField>
+    
+    <ResponseField name="documentUrl" type="string">
+      S3 URL to the uploaded document
+    </ResponseField>
+    
+    <ResponseField name="ocrData" type="object">
+      Extracted OCR data from the document
+    </ResponseField>
+    
+    <ResponseField name="registeredBy" type="integer">
+      User ID who registered the payment
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      Timestamp when payment was created
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ocrResult" type="object">
+  Details of OCR processing (if document was provided)
+  
+  <Expandable title="OCR Result">
+    <ResponseField name="requiresManualReview" type="boolean">
+      Whether the OCR results need manual verification
+    </ResponseField>
+    
+    <ResponseField name="confidence" type="object">
+      Confidence scores for extracted fields
+    </ResponseField>
+    
+    <ResponseField name="extractedData" type="object">
+      Raw data extracted from the document
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL (With Document)
+curl --request POST \
+  --url https://api.ambiotec.com/api/payments \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --form 'customerId=456' \
+  --form 'document=@/path/to/receipt.pdf' \
+  --form 'invoiceId=789'
+```
+
+```bash cURL (Manual Entry)
+curl --request POST \
+  --url https://api.ambiotec.com/api/payments \
+  --header 'Authorization: Bearer YOUR_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "customerId": 456,
+    "amount": 1500.00,
+    "currency": "GTQ",
+    "paymentMethod": "transferencia",
+    "bankCode": "BI",
+    "reference": "TRX-123456",
+    "transactionDate": "2026-03-03",
+    "notes": "Pago parcial de factura 789",
+    "invoiceId": 789
+  }'
+```
+
+```javascript JavaScript (With File)
+const formData = new FormData();
+formData.append('customerId', '456');
+formData.append('document', fileInput.files[0]);
+formData.append('invoiceId', '789');
+
+const response = await fetch('https://api.ambiotec.com/api/payments', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN'
+  },
+  body: formData
+});
+
+const data = await response.json();
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 Success (With OCR)
+{
+  "success": true,
+  "payment": {
+    "paymentId": 1234,
+    "customerId": 456,
+    "amount": 1500.00,
+    "currency": "GTQ",
+    "paymentMethod": "transferencia",
+    "bankCode": "BI",
+    "reference": "TRX-123456",
+    "transactionDate": "2026-03-03",
+    "status": "pendiente",
+    "documentUrl": "https://s3.amazonaws.com/ambiotec-payments/documents/1234-receipt.pdf",
+    "ocrData": {
+      "extractedAmount": 1500.00,
+      "extractedDate": "2026-03-03",
+      "extractedReference": "TRX-123456",
+      "confidence": {
+        "amount": 0.95,
+        "date": 0.98,
+        "reference": 0.92
+      }
+    },
+    "registeredBy": 42,
+    "createdAt": "2026-03-03T15:30:00Z"
+  },
+  "ocrResult": {
+    "requiresManualReview": false,
+    "confidence": {
+      "amount": 0.95,
+      "date": 0.98
+    }
+  }
+}
+```
+
+```json 201 Success (Manual)
+{
+  "success": true,
+  "payment": {
+    "paymentId": 1235,
+    "customerId": 456,
+    "amount": 1500.00,
+    "currency": "GTQ",
+    "paymentMethod": "transferencia",
+    "bankCode": "BI",
+    "reference": "TRX-123456",
+    "transactionDate": "2026-03-03",
+    "status": "pendiente",
+    "documentUrl": null,
+    "ocrData": null,
+    "registeredBy": 42,
+    "createdAt": "2026-03-03T15:30:00Z"
+  }
+}
+```
+
+```json 400 Error
+{
+  "success": false,
+  "error": "El ID del cliente es requerido"
+}
+```
+
+```json 400 File Error
+{
+  "success": false,
+  "error": "Formato de archivo no válido. Use JPG, PNG o PDF."
+}
+```
+</ResponseExample>
+
+## Business Logic
+
+### OCR Processing Flow
+
+When a document is uploaded:
+
+1. **Document Upload**: File is uploaded to S3 (`payments/documents/` folder)
+2. **OCR Extraction**: AWS Textract processes the document to extract:
+   - Payment amount
+   - Transaction date
+   - Reference/transaction number
+   - Bank code/name
+   - Payment method indicators
+3. **Confidence Scoring**: Each extracted field receives a confidence score (0-1)
+4. **Manual Review Flag**: If confidence is low (below 0.85), `requiresManualReview` is set to true
+5. **Data Override**: If `manualData` is provided in the request, it takes precedence over OCR results
+6. **Payment Creation**: Record is saved with status `pendiente` (pending validation)
+
+### Payment Status Lifecycle
+
+1. **pendiente**: Initial state, requires validation
+2. **validado**: Finance team validated the payment
+3. **rechazado**: Payment rejected (invalid, duplicate, etc.)
+4. **en_proceso_ach**: ACH/bank transfer being processed
+5. **conciliado**: Payment reconciled with bank statement
+6. **aplicado**: Payment applied to customer account/invoices
+
+### Document Storage
+
+- All payment documents are stored in S3 bucket
+- Path format: `payments/documents/{paymentId}-{filename}`
+- Documents are retained for compliance and audit purposes
+- Access requires authentication
+
+### Invoice Association
+
+When `invoiceId` is provided:
+- Payment is linked to a specific invoice
+- Helps with automatic payment allocation
+- Invoice balance is updated when payment status changes to `aplicado`
+
+### Manual vs OCR Data Priority
+
+If both document and manual data are provided:
+- Manual data takes precedence for payment record
+- OCR data is still stored in `ocrData` field for comparison
+- Useful for correcting OCR errors while maintaining audit trail
+
+## Notes
+
+- Payments start in `pendiente` status and require validation
+- OCR works best with clear, high-resolution images
+- If OCR confidence is low, manual review is recommended
+- Multiple payments can be associated with the same invoice
+- The system tracks who registered each payment for accountability
+- The OCR process is automatically triggered when a payment receipt is uploaded

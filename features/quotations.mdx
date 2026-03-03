@@ -1,0 +1,376 @@
+---
+title: "Quotations"
+description: "Generate, finalize, and track quotations for service requests"
+icon: "file-invoice-dollar"
+---
+
+## Overview
+
+The Quotation module streamlines the process of creating professional quotation documents, exporting them as PDFs, and tracking customer responses. It integrates with Google Drive for collaborative editing and S3 for final document storage.
+
+<CardGroup cols={2}>
+  <Card title="Automatic Generation" icon="wand-magic-sparkles">
+    Generate quotations from service request data
+  </Card>
+  <Card title="Google Docs Integration" icon="file-word">
+    Edit quotations collaboratively before finalizing
+  </Card>
+  <Card title="Professional PDFs" icon="file-pdf">
+    Export polished PDFs with company branding
+  </Card>
+  <Card title="Follow-up Automation" icon="clock">
+    Automatic reminders 24 hours after sending
+  </Card>
+</CardGroup>
+
+---
+
+## Quotation Workflow
+
+```mermaid
+graph TD
+    A[Service Request Approved] --> B[Generate Quotation]
+    B --> C[Draft in Google Docs]
+    C --> D{Need Edits?}
+    D -->|Yes| C
+    D -->|No| E[Finalize & Export PDF]
+    E --> F[Send to Customer]
+    F --> G[Follow-up Schedule]
+    G --> H{Customer Response}
+    H -->|Accept| I[Convert to Service Order]
+    H -->|Reject| J[Record Feedback]
+```
+
+---
+
+## Generating a Quotation
+
+<Steps>
+  <Step title="Navigate to Service Request">
+    Open the service request that needs a quotation.
+  </Step>
+  
+  <Step title="Click 'Generate Quotation'">
+    This creates a new quotation entry.
+  </Step>
+  
+  <Step title="Enter Pricing Information">
+    - **Service price**: Cost of the service
+    - **Transport price**: Delivery or logistics cost (optional)
+    - **Extra data**: Additional parameters for the template
+  </Step>
+  
+  <Step title="Select Template">
+    System automatically selects the appropriate template based on service type.
+  </Step>
+  
+  <Step title="Generate Draft">
+    A Google Doc is created with pre-filled information from the service request.
+  </Step>
+</Steps>
+
+<Note>
+  The draft is created as a DOCX template and uploaded to Google Drive for collaborative editing.
+</Note>
+
+---
+
+## Editing in Google Drive
+
+After generation, the quotation exists as a Google Doc:
+
+<Accordion title="Access the Document">
+  Click the "Open in Google Docs" link in the quotation details. The document is automatically shared with the user who generated it.
+</Accordion>
+
+<Accordion title="Make Edits">
+  Update pricing, add special conditions, adjust terms, or modify any content directly in Google Docs.
+</Accordion>
+
+<Accordion title="Collaborate">
+  Share the document with colleagues for review before finalizing.
+</Accordion>
+
+<Warning>
+  Changes made in Google Docs are NOT reflected in the database. Finalize the quotation to capture the latest version.
+</Warning>
+
+---
+
+## Finalizing the Quotation
+
+Once the quotation is ready to send:
+
+<Steps>
+  <Step title="Click 'Finalize Quotation'">
+    In the quotation detail view.
+  </Step>
+  
+  <Step title="Choose PDF Source">
+    - **HTML Template** (recommended): Generate a professional PDF from the HTML template
+    - **Google Docs**: Export the edited Google Doc as PDF
+  </Step>
+  
+  <Step title="System Processing">
+    1. Exports the document to PDF
+    2. Uploads PDF to S3 storage
+    3. Updates quotation status to FINALIZED
+    4. Sends email to customer with PDF attachment
+    5. Schedules 24-hour follow-up reminder
+  </Step>
+  
+  <Step title="Customer Receives">
+    Customer gets an email with:
+    - PDF quotation attachment
+    - Download link
+    - "Accept Quotation" link (if configured)
+  </Step>
+</Steps>
+
+<CodeGroup>
+```json Professional PDF (Recommended)
+{
+  "useHtmlPdf": true,
+  "useProfessionalPdf": true
+}
+```
+
+```json Google Docs Export
+{
+  "useHtmlPdf": false
+}
+```
+</CodeGroup>
+
+---
+
+## Quotation Metadata
+
+Each quotation stores rich metadata:
+
+```json Metadata structure
+{
+  "dataset": {
+    "customerName": "Example Corp",
+    "serviceType": "Fumigation",
+    "deliveryDate": "2024-12-15",
+    "items": [...]
+  },
+  "extraData": {
+    "price_service": 1500,
+    "price_transport": 200,
+    "discount": 10
+  },
+  "professionalPdf": {
+    "bucket": "ambiosys-docs",
+    "key": "quotations/789/456-professional-20241120.pdf",
+    "url": "https://...",
+    "template": "quotation-v2",
+    "generatedAt": "2024-11-20T14:30:00Z"
+  },
+  "finalPdf": {
+    "source": "html",
+    "bucket": "ambiosys-docs",
+    "key": "quotations/789/456-20241120143500.pdf",
+    "url": "https://...",
+    "generatedAt": "2024-11-20T14:35:00Z"
+  },
+  "generatedAt": "2024-11-20T14:25:00Z"
+}
+```
+
+---
+
+## Viewing and Downloading
+
+### Customer View
+
+Customers receive a unique link to view their quotation online:
+
+```
+https://app.ambiosys.com/public/accept/{request_uuid}
+```
+
+This page displays:
+- Quotation details
+- PDF download button
+- Accept/Reject buttons
+- Comments section
+
+### Internal View
+
+Staff can access quotations through:
+
+<Accordion title="Service Request Page">
+  View all quotations related to a service request in the "Quotations" tab.
+</Accordion>
+
+<Accordion title="Quotations List">
+  Filter quotations by user, date range, or status.
+</Accordion>
+
+<Accordion title="Download URL">
+  Generate a temporary presigned URL valid for 15 minutes:
+  
+  ```javascript
+  GET /api/quotations/:requestId/:quotationId/downloadUrl
+  ```
+</Accordion>
+
+---
+
+## Follow-up Management
+
+### Automatic Follow-up
+
+After finalizing, the system schedules a follow-up job:
+
+<Steps>
+  <Step title="Initial Send">
+    Quotation is emailed to customer.
+  </Step>
+  
+  <Step title="24-Hour Wait">
+    System waits 24 hours (configurable).
+  </Step>
+  
+  <Step title="Follow-up Notification">
+    If no response, vendor receives a reminder to contact the customer.
+  </Step>
+</Steps>
+
+### Manual Follow-up
+
+Vendors can record follow-up interactions:
+
+<Accordion title="Record Follow-up Call">
+  ```json POST /api/quotations/followup
+  {
+    "quotation_id": 456,
+    "talked_with_lead": true,
+    "interest_perception": "high",
+    "payment_capacity": "confirmed",
+    "decision_power": "yes",
+    "agreement": "needs_revision",
+    "contact_reminder_type": "interval",
+    "contact_reminder_interval_value": 3,
+    "contact_reminder_interval_unit": "days",
+    "medium": "phone"
+  }
+  ```
+</Accordion>
+
+This creates a new reminder based on the specified interval and updates the quotation follow-up status.
+
+---
+
+## Quotation Status Flow
+
+<AccordionGroup>
+  <Accordion title="DRAFT">
+    Initial state after generation. Document exists in Google Drive but not finalized.
+  </Accordion>
+  
+  <Accordion title="FINALIZED">
+    PDF exported, uploaded to S3, and sent to customer. Ready for follow-up.
+  </Accordion>
+  
+  <Accordion title="ACCEPTED">
+    Customer accepted the quotation. Ready to convert to service order.
+  </Accordion>
+  
+  <Accordion title="REJECTED">
+    Customer declined. Follow-up record should include reason.
+  </Accordion>
+  
+  <Accordion title="EXPIRED">
+    Validity period passed without customer response.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Templates
+
+Quotation templates are defined in the backend and include:
+
+- **DOCX templates**: For Google Docs generation (using docx-templates)
+- **HTML templates**: For professional PDF generation (using Puppeteer)
+
+<Accordion title="Available Templates">
+  - `quotation-standard`: General services
+  - `quotation-ptar`: Wastewater treatment plants
+  - `quotation-fumigation`: Fumigation services
+  - `quotation-lab-analysis`: Laboratory analysis
+</Accordion>
+
+Templates use placeholders that are filled from service request data and extra parameters.
+
+---
+
+## API Reference
+
+<CodeGroup>
+```javascript List Quotations
+GET /api/quotations/:requestId
+// Returns all quotations for the service request
+```
+
+```javascript Generate Quotation
+POST /api/quotations/:requestId/generate
+{
+  "extraData": {
+    "price_service": 1500,
+    "price_transport": 200,
+    "notes": "Special discount applied"
+  }
+}
+```
+
+```javascript Finalize Quotation
+POST /api/quotations/:requestId/:quotationId/finalize
+{
+  "useHtmlPdf": true
+}
+```
+
+```javascript Get Download URL
+GET /api/quotations/:requestId/:quotationId/downloadUrl
+// Returns a presigned URL valid for 15 minutes
+```
+</CodeGroup>
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Review Before Finalizing">
+    Always review the quotation in Google Docs before finalizing. Once finalized, edits require creating a new version.
+  </Accordion>
+  
+  <Accordion title="Use HTML Templates">
+    The HTML-to-PDF generation produces more consistent, professional results than Google Docs export.
+  </Accordion>
+  
+  <Accordion title="Track Follow-ups">
+    Record all customer interactions in the follow-up system for accurate pipeline management.
+  </Accordion>
+  
+  <Accordion title="Version Control">
+    If major changes are needed after finalizing, generate a new quotation version rather than editing the finalized one.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Service Requests" icon="clipboard-check" href="/features/service-requests">
+    Create requests that require quotations
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    Track quotation metrics and conversion rates
+  </Card>
+</CardGroup>

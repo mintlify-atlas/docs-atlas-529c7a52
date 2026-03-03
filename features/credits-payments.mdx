@@ -1,0 +1,431 @@
+---
+title: "Credits & Payments"
+description: "Manage customer credit applications and payment processing"
+icon: "credit-card"
+---
+
+## Overview
+
+The Credits & Payments module handles credit evaluations and payment tracking. It includes OCR-powered document processing, credit reference verification, and multi-status payment workflows.
+
+<CardGroup cols={2}>
+  <Card title="Credit Applications" icon="file-signature">
+    Submit and review customer credit requests
+  </Card>
+  <Card title="OCR Processing" icon="scanner">
+    Automatic data extraction from payment receipts
+  </Card>
+  <Card title="Payment Tracking" icon="money-check-dollar">
+    Monitor payment status from receipt to reconciliation
+  </Card>
+  <Card title="Bank References" icon="building-columns">
+    Verify commercial and bank references
+  </Card>
+</CardGroup>
+
+---
+
+## Credit Applications
+
+### Submitting an Application
+
+Customers or sales staff can submit credit applications:
+
+<Steps>
+  <Step title="Access Credit Form">
+    Navigate to Credits section and click "New Application".
+  </Step>
+  
+  <Step title="Enter Company Information">
+    - Customer name and ID (if existing customer)
+    - Business name and legal representative
+    - NIT (tax ID) and DPI (national ID)
+    - Fiscal and business addresses
+    - Office phone
+  </Step>
+  
+  <Step title="Add Patent Numbers">
+    - Commerce patent number
+    - Society patent number (if applicable)
+  </Step>
+  
+  <Step title="Payment Manager Details">
+    - Contact name
+    - Phone number for payment coordination
+  </Step>
+  
+  <Step title="Upload Documents">
+    - Financial statement (required)
+    - Bank statements (required)
+    - Utility bills for address verification (required)
+    
+    <Note>
+      Supported formats: PDF, JPG, PNG. Maximum 10MB per file.
+    </Note>
+  </Step>
+  
+  <Step title="Add References">
+    - **Commercial references**: Other suppliers or vendors
+    - **Bank references**: Banking relationships
+  </Step>
+  
+  <Step title="Submit for Review">
+    Application is sent to credit committee.
+  </Step>
+</Steps>
+
+### Credit Evaluation
+
+The credit team reviews applications through multiple stages:
+
+<Accordion title="Initial Review">
+  1. Verify all required documents are uploaded
+  2. Check NIT and DPI validity
+  3. Confirm addresses match utility bills
+</Accordion>
+
+<Accordion title="Reference Verification">
+  1. Contact commercial references
+  2. Verify bank account status
+  3. Check investigation bureau reports (if applicable)
+  4. Document findings in notes fields:
+     - `commercialReferencesNote`
+     - `investigationBureauNote`
+</Accordion>
+
+<Accordion title="Site Visit (Optional)">
+  For large credit amounts, conduct an on-site visit and document in `visitNote`.
+</Accordion>
+
+<Accordion title="Committee Decision">
+  - **Approve**: Set authorized amount and term days
+  - **Reject**: Document rejection reason
+  
+  Customer is notified via email of the decision.
+</Accordion>
+
+---
+
+## Approving Credit
+
+Once the evaluation is complete:
+
+<Steps>
+  <Step title="Open Application">
+    View the credit application details.
+  </Step>
+  
+  <Step title="Click 'Approve'">
+    Opens approval form.
+  </Step>
+  
+  <Step title="Set Credit Terms">
+    ```json
+    {
+      "authorizedAmount": 50000,
+      "authorizedTermDays": 30
+    }
+    ```
+  </Step>
+  
+  <Step title="Confirm">
+    Application status changes to "approved" and credit limit is active.
+  </Step>
+</Steps>
+
+---
+
+## Rejecting Credit
+
+If the application cannot be approved:
+
+<Steps>
+  <Step title="Click 'Reject'">
+    In the application detail view.
+  </Step>
+  
+  <Step title="Enter Reason">
+    ```json
+    {
+      "rejectionReason": "Insufficient commercial references"
+    }
+    ```
+  </Step>
+  
+  <Step title="Submit">
+    Customer receives notification with the reason (if appropriate).
+  </Step>
+</Steps>
+
+---
+
+## Payment Processing
+
+### Payment Lifecycle
+
+```mermaid
+graph LR
+    A[Payment Received] --> B[Pendiente]
+    B --> C[Validado]
+    C --> D[Conciliado]
+    D --> E[Aplicado]
+```
+
+<AccordionGroup>
+  <Accordion title="Pendiente (Pending)">
+    Initial state when payment is recorded. Awaiting validation.
+  </Accordion>
+  
+  <Accordion title="Validado (Validated)">
+    Payment verified against bank records. Ready for reconciliation.
+  </Accordion>
+  
+  <Accordion title="Rechazado (Rejected)">
+    Payment could not be validated. Requires customer follow-up.
+  </Accordion>
+  
+  <Accordion title="Conciliado (Reconciled)">
+    Matched to specific invoices. Ready to apply.
+  </Accordion>
+  
+  <Accordion title="Aplicado (Applied)">
+    Payment applied to customer account. Process complete.
+  </Accordion>
+  
+  <Accordion title="En Proceso ACH">
+    ACH transfer in progress. Waiting for bank confirmation.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Recording a Payment
+
+### With Document (OCR)
+
+<Steps>
+  <Step title="Click 'New Payment'">
+    In the Payments section.
+  </Step>
+  
+  <Step title="Upload Receipt">
+    Drop or select a payment receipt image or PDF.
+  </Step>
+  
+  <Step title="OCR Preview">
+    System extracts:
+    - Amount
+    - Currency
+    - Bank code
+    - Transaction date
+    - Reference number
+  </Step>
+  
+  <Step title="Review and Correct">
+    Verify OCR results and make corrections if needed.
+  </Step>
+  
+  <Step title="Select Customer">
+    Choose the customer making the payment.
+  </Step>
+  
+  <Step title="Add Notes (Optional)">
+    Document any special conditions or partial payments.
+  </Step>
+  
+  <Step title="Save">
+    Payment is created with status "pendiente".
+  </Step>
+</Steps>
+
+### Manual Entry
+
+If no document is available:
+
+<Accordion title="Manual Payment Form">
+  ```json Required fields
+  {
+    "customerId": 123,
+    "amount": 1500.00,
+    "currency": "GTQ",
+    "paymentMethod": "bank_transfer",
+    "bankCode": "BAM",
+    "reference": "TXN-2024-12345",
+    "transactionDate": "2024-11-20",
+    "notes": "Monthly service payment"
+  }
+  ```
+</Accordion>
+
+---
+
+## OCR Processing
+
+The OCR preview endpoint allows testing document extraction:
+
+<CodeGroup>
+```javascript OCR Preview
+POST /api/payments/ocr-preview
+Content-Type: multipart/form-data
+
+FormData:
+  document: [File]
+
+Response:
+{
+  "success": true,
+  "extractedData": {
+    "amount": 1500,
+    "currency": "GTQ",
+    "bankCode": "BAM",
+    "reference": "TXN-2024-12345",
+    "transactionDate": "2024-11-20",
+    "confidence": {
+      "amount": 0.95,
+      "date": 0.88
+    }
+  }
+}
+```
+
+```javascript Create with OCR
+POST /api/payments
+Content-Type: multipart/form-data
+
+FormData:
+  document: [File]
+  customerId: 123
+  notes: "Payment for invoice #456"
+```
+</CodeGroup>
+
+---
+
+## Payment Status Updates
+
+Update payment status as it moves through the workflow:
+
+<Steps>
+  <Step title="Open Payment">
+    View payment details.
+  </Step>
+  
+  <Step title="Change Status">
+    Select new status from dropdown.
+  </Step>
+  
+  <Step title="Add Reason (if applicable)">
+    For rejections or holds, document the reason.
+  </Step>
+  
+  <Step title="Save">
+    Status change is logged with timestamp and user.
+  </Step>
+</Steps>
+
+```javascript API call
+PATCH /api/payments/:id/status
+{
+  "status": "validado",
+  "reason": "Verified with bank statement"
+}
+```
+
+---
+
+## Payment Statistics
+
+View payment metrics for reporting:
+
+<Accordion title="Available Statistics">
+  - Total payments by status
+  - Amount processed by time period
+  - Average processing time
+  - Pending receipts (>24 hours)
+  - Rejection rate
+</Accordion>
+
+```javascript Get statistics
+GET /api/payments/statistics?dateFrom=2024-11-01&dateTo=2024-11-30
+```
+
+---
+
+## Pending Receipts Alert
+
+Identify payments awaiting receipts:
+
+<Accordion title="Pending Receipts Report">
+  Shows payments that:
+  - Were created >24 hours ago
+  - Have status "pendiente"
+  - Don't have associated receipt documents
+  
+  ```javascript
+  GET /api/payments/pending-receipts
+  ```
+</Accordion>
+
+This helps ensure all payments are properly documented.
+
+---
+
+## Credit Statistics
+
+Monitor credit portfolio health:
+
+<Accordion title="Key Metrics">
+  ```javascript GET /api/credits/statistics
+  {
+    "success": true,
+    "statistics": {
+      "totalApplications": 150,
+      "pending": 12,
+      "approved": 98,
+      "rejected": 40,
+      "totalAuthorizedCredit": 5000000,
+      "averageTermDays": 30,
+      "approvalRate": 0.71
+    }
+  }
+  ```
+</Accordion>
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Complete Documentation">
+    Always require all three document types (financial statement, bank statement, utility bills) before evaluation.
+  </Accordion>
+  
+  <Accordion title="Verify References">
+    Contact at least 2 commercial references and confirm bank account is active.
+  </Accordion>
+  
+  <Accordion title="Review OCR Results">
+    OCR is powerful but not perfect. Always review extracted amounts and dates.
+  </Accordion>
+  
+  <Accordion title="Timely Status Updates">
+    Update payment status within 24 hours to maintain accurate cash flow visibility.
+  </Accordion>
+  
+  <Accordion title="Document Rejections">
+    Clearly document why credit applications or payments are rejected for future reference.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Customer Management" icon="users" href="/features/customer-management">
+    Manage customer credit limits and payment terms
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    Monitor payment and credit metrics
+  </Card>
+</CardGroup>

@@ -1,0 +1,175 @@
+---
+title: "Customer Management"
+description: "Manage customer information, contacts, and billing details in AmbioSys"
+icon: "users"
+---
+
+## Overview
+
+The Customer Management module allows you to centralize all customer information including contact details, billing entities, and communication channels. This ensures accurate records for quotations, service delivery, and invoicing.
+
+<CardGroup cols={2}>
+  <Card title="Customer Database" icon="database">
+    Search, filter, and view all customers with pagination support
+  </Card>
+  <Card title="Contact Information" icon="address-book">
+    Manage emails, phones, and WhatsApp numbers for each customer
+  </Card>
+  <Card title="Billing Entities" icon="file-invoice">
+    Handle multiple company names (razones sociales) per customer
+  </Card>
+  <Card title="Contact Origins" icon="map-pin">
+    Track where leads came from (web forms, referrals, etc.)
+  </Card>
+</CardGroup>
+
+---
+
+## Creating a New Customer
+
+<Steps>
+  <Step title="Navigate to Customers">
+    Go to the Customers section from the main navigation menu.
+  </Step>
+  
+  <Step title="Click 'New Customer'">
+    Start the customer creation form by clicking the "New Customer" button.
+  </Step>
+  
+  <Step title="Enter Basic Information">
+    Provide the customer's name, legal name (optional), and tax ID (NIT).
+    
+    ```json Required fields
+    {
+      "name": "Company Display Name",
+      "legal_name": "Legal Company Name (Optional)",
+      "tax_id": "12345678-9",
+      "contact_origin": "WEB_FORM" // Default
+    }
+    ```
+  </Step>
+  
+  <Step title="Save and Add Details">
+    After saving, you can add contact information and billing entities.
+  </Step>
+</Steps>
+
+---
+
+## Managing Contact Information
+
+### Email Addresses
+
+You can add multiple email addresses for each customer and specify their purpose:
+
+<Accordion title="Add Email Address">
+  1. Navigate to the customer detail page
+  2. Click "Add Email" in the Contact Information section
+  3. Enter the email address
+  4. Optionally mark it for invoicing
+  5. Add contact name and role
+  6. Add notes if needed
+  
+  **Lock/Unlock**: Prevent accidental modification by locking important email addresses.
+</Accordion>
+
+<Accordion title="Edit Email Address">
+  You can update the email, invoicing flag, or notes for any unlocked email address. Locked emails must be unlocked first before editing.
+</Accordion>
+
+### Phone Numbers
+
+Manage phone numbers with extension support and WhatsApp flags:
+
+<Accordion title="Add Phone Number">
+  1. Click "Add Phone" in the customer detail page
+  2. Enter the phone number
+  3. Add extension if applicable
+  4. Mark if it's a WhatsApp number
+  5. Specify contact name and role
+  6. Add notes
+  
+  **WhatsApp Integration**: Marking a number as WhatsApp-enabled allows direct messaging through the platform.
+</Accordion>
+
+---
+
+## Billing Entities (Razones Sociales)
+
+Customers can have multiple billing entities for different invoicing needs:
+
+<Steps>
+  <Step title="Access Company Names Section">
+    In the customer detail page, navigate to the "Razones Sociales" tab.
+  </Step>
+  
+  <Step title="Add New Billing Entity">
+    Click "Add Company Name" and provide:
+    - Legal name
+    - Tax ID (NIT)
+    - Billing email
+    - Fiscal address
+    - Billing address
+  </Step>
+  
+  <Step title="Set Default (Optional)">
+    Mark one billing entity as default for automatic selection in new quotations.
+  </Step>
+  
+  <Step title="Activate/Deactivate">
+    Toggle the active status to control which entities are available for use.
+  </Step>
+</Steps>
+
+<Note>
+  Only active billing entities appear in dropdowns when creating quotations or invoices.
+</Note>
+
+---
+
+## Searching and Filtering
+
+The customer list supports:
+
+- **Pagination**: Navigate through large customer lists efficiently
+- **Search**: Find customers by name, tax ID, or contact information
+- **Sorting**: Order by name, creation date, or last update
+
+```javascript Example API call
+GET /api/customer/getCustomers?page=0&limit=10&search=Company
+```
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Verify Tax IDs">
+    Always verify the customer's NIT before saving to avoid invoicing issues.
+  </Accordion>
+  
+  <Accordion title="Mark Primary Contacts">
+    Use the "role" field to identify decision-makers and primary contacts.
+  </Accordion>
+  
+  <Accordion title="Lock Critical Information">
+    Lock email addresses and phone numbers that shouldn't be changed without authorization.
+  </Accordion>
+  
+  <Accordion title="Use Multiple Billing Entities">
+    For customers with multiple divisions, create separate billing entities instead of duplicate customer records.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Service Requests" icon="clipboard-check" href="/features/service-requests">
+    Create service requests for customers
+  </Card>
+  <Card title="Quotations" icon="file-invoice-dollar" href="/features/quotations">
+    Generate quotations using customer billing entities
+  </Card>
+</CardGroup>

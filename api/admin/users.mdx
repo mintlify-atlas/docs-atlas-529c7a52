@@ -1,0 +1,424 @@
+---
+title: 'User Management'
+description: 'Manage users, permissions, and authentication'
+---
+
+## List Users
+
+Get all users with optional role filtering.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-api.com/api/user/getUsers?role_id=2" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-api.com/api/user/getUsers?role_id=2', {
+  headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+});
+const data = await response.json();
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="role_id" type="integer">
+  Filter users by role ID (optional)
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Request success status
+</ResponseField>
+
+<ResponseField name="users" type="array">
+  Array of user objects
+</ResponseField>
+
+```json Response Example
+{
+  "success": true,
+  "users": [
+    {
+      "user_id": 1,
+      "username": "jperez",
+      "email": "jperez@example.com",
+      "first_name": "Juan",
+      "last_name": "Pérez",
+      "department_id": 2,
+      "mobile_number": "+50212345678",
+      "is_active": true,
+      "role_name": "Technician",
+      "created_at": "2025-01-15T08:30:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Create User
+
+Create a new user with complete profile information.
+
+<Warning>
+  Requires authentication and admin role. Only authenticated admins can create users.
+</Warning>
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-api.com/api/user/createUser \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "username": "jsmith",
+    "email": "jsmith@example.com",
+    "password": "SecurePass123!",
+    "first_name": "John",
+    "last_name": "Smith",
+    "mobile_number": "+50298765432",
+    "department_id": 3,
+    "role_id": 2,
+    "document_type_id": 1,
+    "id_document_number": "001-150290-1234X",
+    "license_type_id": 2,
+    "license_number": "LIC-2024-5678",
+    "license_expiration_date": "2026-12-31"
+  }'
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="username" type="string" required>
+  Unique username (will be checked for duplicates)
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  User's email address (must be unique)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password (will be hashed before storage)
+</ParamField>
+
+<ParamField body="first_name" type="string">
+  User's first name
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  User's last name
+</ParamField>
+
+<ParamField body="date_born" type="string">
+  Date of birth (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField body="department_id" type="integer">
+  Department assignment
+</ParamField>
+
+<ParamField body="mobile_number" type="string">
+  Mobile phone number
+</ParamField>
+
+<ParamField body="role_id" type="integer">
+  Role assignment (defines permissions)
+</ParamField>
+
+<ParamField body="document_type_id" type="integer">
+  Type of identification document
+</ParamField>
+
+<ParamField body="id_document_number" type="string">
+  Identification document number
+</ParamField>
+
+<ParamField body="tax_id" type="string">
+  Tax identification number
+</ParamField>
+
+<ParamField body="license_type_id" type="integer">
+  Professional license type (for technicians)
+</ParamField>
+
+<ParamField body="license_number" type="string">
+  License number
+</ParamField>
+
+<ParamField body="license_first_year" type="integer">
+  Year license was first issued
+</ParamField>
+
+<ParamField body="license_expiration_date" type="string">
+  License expiration date (YYYY-MM-DD)
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true,
+  "user": {
+    "user_id": 15,
+    "username": "jsmith",
+    "email": "jsmith@example.com",
+    "first_name": "John",
+    "last_name": "Smith",
+    "is_active": true,
+    "created_at": "2026-03-03T10:45:00Z"
+  }
+}
+```
+
+### Error Responses
+
+```json Duplicate User (409)
+{
+  "success": false,
+  "error": "Usuario o correo ya existente"
+}
+```
+
+```json Missing Required Fields (400)
+{
+  "success": false,
+  "error": "username, email y password son obligatorios"
+}
+```
+
+---
+
+## Deactivate User
+
+Deactivate a user account (soft delete). User will no longer be able to log in.
+
+<Warning>
+  Requires authentication. Users cannot deactivate their own account.
+</Warning>
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-api.com/api/user/deactivate \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "user_id": 15,
+    "reason": "Employee left the company"
+  }'
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="user_id" type="integer" required>
+  ID of the user to deactivate
+</ParamField>
+
+<ParamField body="reason" type="string">
+  Optional reason for deactivation (for audit purposes)
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "user_id": 15,
+    "deactivated_at": "2026-03-03T11:00:00Z",
+    "deactivated_by": 1,
+    "reason": "Employee left the company"
+  },
+  "alreadyInactive": false
+}
+```
+
+### Error Responses
+
+```json Self-Deactivation Attempt (400)
+{
+  "success": false,
+  "error": "No puedes desactivar tu propio usuario"
+}
+```
+
+---
+
+## Get User Permissions
+
+Retrieve all module permissions for a specific user.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-api.com/api/user/getUserPermissions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"user_id": 1}'
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="user_id" type="integer" required>
+  User ID to fetch permissions for
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true,
+  "permissions": [
+    {
+      "module_id": 1,
+      "module_name": "Dashboard",
+      "module_path": "/dashboard",
+      "can_view": true,
+      "can_edit": true,
+      "can_delete": false,
+      "is_blocked": false
+    },
+    {
+      "module_id": 2,
+      "module_name": "Service Requests",
+      "module_path": "/requests",
+      "can_view": true,
+      "can_edit": true,
+      "can_delete": true,
+      "is_blocked": false
+    }
+  ]
+}
+```
+
+---
+
+## Update User Permissions
+
+Update module permissions for a user.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-api.com/api/user/updateUserPermissions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "user_id": 1,
+    "permissions": [
+      {
+        "module_id": 1,
+        "can_view": true,
+        "can_edit": false,
+        "can_delete": false
+      },
+      {
+        "module_id": 2,
+        "can_view": true,
+        "can_edit": true,
+        "can_delete": false
+      }
+    ]
+  }'
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="user_id" type="integer" required>
+  User ID to update permissions for
+</ParamField>
+
+<ParamField body="permissions" type="array" required>
+  Array of permission objects
+  <ParamField body="permissions[].module_id" type="integer" required>
+    Module ID
+  </ParamField>
+  <ParamField body="permissions[].can_view" type="boolean">
+    View permission
+  </ParamField>
+  <ParamField body="permissions[].can_edit" type="boolean">
+    Edit permission
+  </ParamField>
+  <ParamField body="permissions[].can_delete" type="boolean">
+    Delete permission
+  </ParamField>
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true
+}
+```
+
+---
+
+## Update Public Name
+
+Update a user's public display name (used in quotes and PDFs).
+
+<CodeGroup>
+```bash cURL
+curl -X PUT https://your-api.com/api/user/15/public-name \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"public_name": "Dr. John Smith, PE"}'
+```
+</CodeGroup>
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  User ID
+</ParamField>
+
+### Request Body
+
+<ParamField body="public_name" type="string">
+  Public display name (can be null to clear)
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true,
+  "user": {
+    "user_id": 15,
+    "public_name": "Dr. John Smith, PE"
+  }
+}
+```
+
+---
+
+## Logout
+
+Mark a user session as logged out.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-api.com/api/user/logout \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"access_id": 12345}'
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="access_id" type="integer" required>
+  Access log ID from login response
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true
+}
+```

@@ -1,0 +1,157 @@
+---
+title: 'List Quotations'
+api: 'GET /api/quotations/{requestId}'
+description: 'Retrieve all quotations for a specific service request'
+---
+
+Returns a list of all quotations associated with a service request, ordered by creation date (newest first).
+
+## Path Parameters
+
+<ParamField path="requestId" type="integer" required>
+  The ID of the service request to retrieve quotations for
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="quotations" type="array">
+  Array of quotation objects
+  
+  <Expandable title="Quotation Object">
+    <ResponseField name="quotationId" type="integer">
+      Unique identifier for the quotation
+    </ResponseField>
+    
+    <ResponseField name="requestId" type="integer">
+      Associated service request ID
+    </ResponseField>
+    
+    <ResponseField name="templateName" type="string">
+      Name of the template used for this quotation
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Current status of the quotation. Values: `DRAFT`, `FINALIZED`
+    </ResponseField>
+    
+    <ResponseField name="priceService" type="number">
+      Service price amount
+    </ResponseField>
+    
+    <ResponseField name="priceTransport" type="number">
+      Transportation price amount
+    </ResponseField>
+    
+    <ResponseField name="driveFileId" type="string">
+      Google Drive file ID for the document
+    </ResponseField>
+    
+    <ResponseField name="driveWebViewLink" type="string">
+      URL to view the document in Google Drive
+    </ResponseField>
+    
+    <ResponseField name="googleDocUrl" type="string">
+      Direct URL to the Google Doc
+    </ResponseField>
+    
+    <ResponseField name="s3Url" type="string">
+      S3 URL for the finalized PDF (only present when status is FINALIZED)
+    </ResponseField>
+    
+    <ResponseField name="professionalPdfUrl" type="string">
+      URL to the professional PDF version if available
+    </ResponseField>
+    
+    <ResponseField name="createdBy" type="integer">
+      User ID who created the quotation
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      Timestamp when the quotation was created
+    </ResponseField>
+    
+    <ResponseField name="finalizedAt" type="string">
+      Timestamp when the quotation was finalized (null if still in draft)
+    </ResponseField>
+    
+    <ResponseField name="metadata" type="object">
+      Additional metadata including dataset, extraData, and PDF information
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl --request GET \
+  --url https://api.ambiotec.com/api/quotations/12345 \
+  --header 'Authorization: Bearer YOUR_TOKEN'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.ambiotec.com/api/quotations/12345', {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer YOUR_TOKEN'
+  }
+});
+
+const data = await response.json();
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Response
+{
+  "success": true,
+  "quotations": [
+    {
+      "quotationId": 789,
+      "requestId": 12345,
+      "templateName": "standard-quotation-v2",
+      "status": "FINALIZED",
+      "priceService": 5000.00,
+      "priceTransport": 250.00,
+      "driveFileId": "1abc123xyz",
+      "driveWebViewLink": "https://docs.google.com/document/d/1abc123xyz/view",
+      "googleDocUrl": "https://docs.google.com/document/d/1abc123xyz/edit",
+      "s3Url": "https://ambiotec-quotations.s3.amazonaws.com/quotations/12345/789-20260303.pdf",
+      "professionalPdfUrl": "https://ambiotec-quotations.s3.amazonaws.com/quotations/12345/789-professional-20260303.pdf",
+      "createdBy": 42,
+      "createdAt": "2026-03-03T10:30:00Z",
+      "finalizedAt": "2026-03-03T14:15:00Z",
+      "metadata": {
+        "dataset": {},
+        "extraData": {
+          "price_service": 5000,
+          "price_transport": 250
+        },
+        "generatedAt": "2026-03-03T10:30:00Z"
+      }
+    }
+  ]
+}
+```
+
+```json 400 Error
+{
+  "error": "requestId inválido"
+}
+```
+
+```json 500 Error
+{
+  "error": "Error al listar cotizaciones"
+}
+```
+</ResponseExample>
+
+## Notes
+
+- Quotations are returned in descending order by creation date (newest first)
+- The endpoint also works as a nested route: `/api/serviceRequests/:id/quotations`
+- Both draft and finalized quotations are included in the response
+- The `professionalPdfUrl` field contains the URL to the HTML-generated professional PDF if available

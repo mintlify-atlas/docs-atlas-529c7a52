@@ -1,0 +1,84 @@
+---
+title: 'Authentication Overview'
+description: 'Learn how to authenticate with the Ambiotec API using JWT tokens'
+---
+
+## Overview
+
+The Ambiotec API uses JSON Web Tokens (JWT) for authentication. After successfully logging in or registering, you'll receive a JWT token that must be included in subsequent API requests.
+
+## Authentication Flow
+
+1. **Register** or **Login** to obtain a JWT token
+2. Include the token in the `Authorization` header for protected endpoints
+3. Token expires after 8 hours (default)
+
+## JWT Token Details
+
+**Token Configuration:**
+- **Secret:** Configured via `JWT_SECRET` environment variable
+- **Expiration:** 8 hours (configurable via `JWT_EXPIRES`)
+- **Algorithm:** HS256 (default)
+
+**Token Payload:**
+The JWT contains the following user data:
+
+```json
+{
+  "usuario_id": 1,
+  "usuario_login": "johndoe",
+  "usuario_correo": "john@example.com",
+  "usuario_nombre": "John",
+  "usuario_apellido": "Doe",
+  "departamento_id": 5,
+  "usuario_celular": "12345678",
+  "access_id": 123,
+  "profile": null
+}
+```
+
+## Using the Token
+
+Include the JWT token in the `Authorization` header with the `Bearer` scheme:
+
+```bash
+Authorization: Bearer <your-jwt-token>
+```
+
+**Example Request:**
+
+```bash
+curl -X POST https://api.ambiotec.com/api/update-profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1, "username": "johndoe"}'
+```
+
+## Authentication Errors
+
+The API returns standard HTTP status codes for authentication errors:
+
+| Status Code | Error Message | Description |
+|-------------|---------------|-------------|
+| 401 | `Token no provisto` | No Authorization header provided |
+| 401 | `Token inválido o caducado` | Token is invalid or expired |
+| 401 | `Credenciales inválidas` | Login credentials are incorrect |
+
+## Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Register" icon="user-plus" href="/api/auth/register">
+    Create a new user account and receive a JWT token
+  </Card>
+  <Card title="Login" icon="right-to-bracket" href="/api/auth/login">
+    Authenticate with existing credentials
+  </Card>
+</CardGroup>
+
+## Security Best Practices
+
+- Store tokens securely (e.g., httpOnly cookies, secure storage)
+- Never expose tokens in URLs or logs
+- Implement token refresh before expiration
+- Use HTTPS for all API requests
+- Handle token expiration gracefully in your application

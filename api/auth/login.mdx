@@ -1,0 +1,202 @@
+---
+title: 'Login'
+api: 'POST /api/login'
+description: 'Authenticate user and receive JWT token'
+---
+
+## Endpoint
+
+```
+POST /api/login
+```
+
+Validates user credentials, logs the access attempt, and returns a JWT token upon successful authentication.
+
+## Authentication
+
+No authentication required (public endpoint).
+
+## Request Body
+
+<ParamField body="usuario_login" type="string" required>
+  Username for authentication
+</ParamField>
+
+<ParamField body="usuario_password" type="string" required>
+  User password
+</ParamField>
+
+## Response
+
+<ResponseField name="token" type="string">
+  JWT token valid for 8 hours. Include this in the `Authorization` header for authenticated requests.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  User profile data
+  
+  <Expandable title="user properties">
+    <ResponseField name="usuario_id" type="integer">
+      User's unique identifier
+    </ResponseField>
+    
+    <ResponseField name="usuario_login" type="string">
+      Username
+    </ResponseField>
+    
+    <ResponseField name="usuario_correo" type="string">
+      User's email address
+    </ResponseField>
+    
+    <ResponseField name="usuario_nombre" type="string">
+      User's first name
+    </ResponseField>
+    
+    <ResponseField name="usuario_apellido" type="string">
+      User's last name
+    </ResponseField>
+    
+    <ResponseField name="departamento_id" type="integer">
+      Department ID the user belongs to
+    </ResponseField>
+    
+    <ResponseField name="usuario_celular" type="string">
+      User's mobile phone number
+    </ResponseField>
+    
+    <ResponseField name="access_id" type="integer">
+      Access log entry ID for this login session
+    </ResponseField>
+    
+    <ResponseField name="profile" type="object" nullable>
+      Additional profile information (can be null)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.ambiotec.com/api/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "usuario_login": "johndoe",
+    "usuario_password": "securePass123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.ambiotec.com/api/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    usuario_login: 'johndoe',
+    usuario_password: 'securePass123'
+  })
+});
+
+const data = await response.json();
+console.log(data.token);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://api.ambiotec.com/api/login',
+    json={
+        'usuario_login': 'johndoe',
+        'usuario_password': 'securePass123'
+    }
+)
+
+data = response.json()
+print(data['token'])
+```
+
+</CodeGroup>
+
+### Success Response (200 OK)
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3VhcmlvX2lkIjoxLCJ1c3VhcmlvX2xvZ2luIjoiam9obmRvZSIsInVzdWFyaW9fY29ycmVvIjoiam9obkBleGFtcGxlLmNvbSIsInVzdWFyaW9fbm9tYnJlIjoiSm9obiIsInVzdWFyaW9fYXBlbGxpZG8iOiJEb2UiLCJkZXBhcnRhbWVudG9faWQiOjUsInVzdWFyaW9fY2VsdWxhciI6IjEyMzQ1Njc4IiwiYWNjZXNzX2lkIjoxMjMsImlhdCI6MTY4OTI2MzYwMCwiZXhwIjoxNjg5MjkyNDAwfQ.xyz123abc456",
+  "user": {
+    "usuario_id": 1,
+    "usuario_login": "johndoe",
+    "usuario_correo": "john@example.com",
+    "usuario_nombre": "John",
+    "usuario_apellido": "Doe",
+    "departamento_id": 5,
+    "usuario_celular": "12345678",
+    "access_id": 123,
+    "profile": null
+  }
+}
+```
+
+## Error Responses
+
+### 400 Bad Request
+
+Invalid or missing request parameters.
+
+```json
+{
+  "error": "Datos inválidos",
+  "details": [
+    {
+      "field": "usuario_login",
+      "message": "usuario_login is required"
+    }
+  ]
+}
+```
+
+### 401 Unauthorized
+
+Invalid credentials.
+
+```json
+{
+  "error": "Credenciales inválidas"
+}
+```
+
+### 500 Internal Server Error
+
+General server error.
+
+```json
+{
+  "error": "Error interno al iniciar sesión"
+}
+```
+
+### 503 Service Unavailable
+
+Database connection error.
+
+```json
+{
+  "error": "Servicio no disponible",
+  "message": "No se puede conectar con la base de datos. Por favor, contacte a soporte del sistema."
+}
+```
+
+## Implementation Notes
+
+- Access attempts are logged in the database (both successful and failed)
+- Client metadata (IP address, platform, user agent) is captured from request headers
+- Failed login attempts are logged with `is_successful: false`
+- The `access_id` in the response links to the access log entry
+- Custom header `x-client-info` can be used to pass additional client data
+
+## Related Endpoints
+
+- [Register](/api/auth/register) - Create a new user account
+- [Authentication Overview](/api/auth/overview) - Learn about JWT token usage

@@ -1,0 +1,497 @@
+---
+title: 'Docker Setup'
+description: 'Complete guide to deploying AmbioSys using Docker and Docker Compose'
+---
+
+## Overview
+
+AmbioSys uses Docker Compose to orchestrate multiple services including backend APIs, GPT bot service, Redis cache, and optional frontend. The platform provides separate configurations for development, production, and local overrides.
+
+## Architecture
+
+The AmbioSys Docker setup consists of the following services:
+
+- **Redis** (port 6379): Session storage and caching
+- **Backend API** (port 3000): Main Node.js application server
+- **GPT Bot Service** (port 4500): AI-powered WhatsApp bot
+- **Frontend** (port 5173): React + Vite application (dev only)
+
+<Note>
+All services communicate through a custom bridge network named `ambio_net`.
+</Note>
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+- Docker Engine 20.10 or higher
+- Docker Compose V2 or higher
+- At least 2GB of available RAM
+- 5GB of free disk space
+
+## Configuration Files
+
+AmbioSys provides multiple Docker Compose configurations:
+
+| File | Purpose | Services |
+|------|---------|----------|
+| `docker-compose.yml` | Base configuration | Redis, Backend, GPT Bot |
+| `docker-compose.dev.yml` | Development with hot-reload | All services + Frontend |
+| `docker-compose.prod.yml` | Production deployment | Backend, GPT Bot, Redis |
+| `docker-compose.override.yml` | Local development overrides | Volume mounts for hot-reload |
+
+## Development Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone <repository-url>
+    cd source
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Create environment files for each service:
+    
+    ```bash
+    # Backend environment
+    cp Backend/web-ambiotec/.env.example Backend/web-ambiotec/.env.dev
+    
+    # Bot environment
+    cp Backend/gpt4-ambiotec-bot/.env.example Backend/gpt4-ambiotec-bot/.env.dev
+    
+    # Frontend environment
+    cp Frontend/.env.example Frontend/.env.dev
+    ```
+    
+    See [Environment Variables](/deployment/environment-variables) for required configuration.
+  </Step>
+
+  <Step title="Start development environment">
+    <CodeGroup>
+    ```bash Development (with Frontend)
+    docker-compose -f docker-compose.dev.yml up -d
+    ```
+    
+    ```bash Development (backend only)
+    docker-compose up -d
+    ```
+    
+    ```bash Build and start
+    docker-compose -f docker-compose.dev.yml up --build -d
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Verify services are running">
+    ```bash
+    docker-compose ps
+    ```
+    
+    Expected output:
+    ```
+    NAME                  STATUS    PORTS
+    ambiotec-redis        Up        0.0.0.0:6379->6379/tcp
+    ambiotec-backend      Up        0.0.0.0:3000->3000/tcp
+    gpt4-ambiotec-bot     Up        0.0.0.0:4500->4500/tcp
+    ambiotec-frontend     Up        0.0.0.0:5173->5173/tcp
+    ```
+  </Step>
+</Steps>
+
+## Production Setup
+
+<Warning>
+Production deployment uses pre-built Docker images from Docker Hub. Ensure images are built and pushed before deploying.
+</Warning>
+
+<Steps>
+  <Step title="Set environment variables">
+    Create production environment file:
+    
+    ```bash
+    touch .env.prod
+    ```
+    
+    Configure all required variables (see [Environment Variables](/deployment/environment-variables)).
+  </Step>
+
+  <Step title="Pull or build Docker images">
+    <CodeGroup>
+    ```bash Pull from Docker Hub
+    docker pull alvarosp24/ambiotec-backend:latest
+    docker pull alvarosp24/gpt4-ambiotec-bot:latest
+    ```
+    
+    ```bash Build locally
+    docker build -f Backend/web-ambiotec/Dockerfile \
+      -t alvarosp24/ambiotec-backend:latest \
+      Backend/web-ambiotec
+    
+    docker build -f Backend/gpt4-ambiotec-bot/Dockerfile \
+      -t alvarosp24/gpt4-ambiotec-bot:latest \
+      Backend/gpt4-ambiotec-bot
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Deploy with Docker Compose">
+    ```bash
+    docker-compose -f docker-compose.prod.yml up -d
+    ```
+    
+    <Note>
+    Production configuration uses image tags controlled by environment variables:
+    - `BACKEND_TAG` (default: latest)
+    - `BOT_TAG` (default: latest)
+    </Note>
+  </Step>
+
+  <Step title="Verify deployment">
+    ```bash
+    # Check service status
+    docker-compose -f docker-compose.prod.yml ps
+    
+    # View logs
+    docker-compose -f docker-compose.prod.yml logs -f
+    
+    # Test backend API
+    curl http://localhost:3000/health
+    ```
+  </Step>
+</Steps>
+
+## Service Configuration
+
+### Redis
+
+```yaml
+redis:
+  image: redis:7-alpine
+  container_name: ambiotec-redis
+  ports:
+    - "6379:6379"
+  volumes:
+    - redis_data:/data
+  restart: unless-stopped
+```
+
+**Key Features:**
+- Persistent storage with named volume
+- Alpine-based for minimal footprint
+- Automatic restart policy
+
+### Backend API
+
+```yaml
+backend:
+  build: ./Backend/web-ambiotec
+  container_name: ambiotec-backend
+  ports:
+    - "3000:3000"
+  env_file:
+    - ./Backend/web-ambiotec/.env
+  depends_on:
+    - redis
+  volumes:
+    - ./Backend/web-ambiotec:/usr/src/app
+    - backend_node_modules:/usr/src/app/node_modules
+  restart: always
+```
+
+**Key Features:**
+- Hot-reload with nodemon (development)
+- Isolated node_modules volume
+- Depends on Redis for session storage
+
+### GPT Bot Service
+
+```yaml
+gpt4-ambiotec-bot:
+  build: ./Backend/gpt4-ambiotec-bot
+  container_name: gpt4-ambiotec-bot
+  ports:
+    - "4500:4500"
+  env_file:
+    - ./Backend/gpt4-ambiotec-bot/.env
+  depends_on:
+    - redis
+  restart: always
+```
+
+**Key Features:**
+- OpenAI GPT-4 integration
+- Redis-backed conversation history
+- WhatsApp Business API connectivity
+
+## Volume Management
+
+### Persistent Volumes
+
+AmbioSys uses Docker volumes for data persistence:
+
+```yaml
+volumes:
+  redis_data:           # Redis data persistence
+  backend_node_modules: # Backend dependencies
+  bot_node_modules:     # Bot dependencies
+  frontend_node_modules: # Frontend dependencies (dev only)
+```
+
+### Backup Redis Data
+
+```bash
+# Create backup
+docker exec ambiotec-redis redis-cli SAVE
+docker cp ambiotec-redis:/data/dump.rdb ./backup/redis-$(date +%Y%m%d).rdb
+
+# Restore backup
+docker cp ./backup/redis-20260303.rdb ambiotec-redis:/data/dump.rdb
+docker restart ambiotec-redis
+```
+
+## Networking
+
+All services communicate through the `ambio_net` bridge network:
+
+```yaml
+networks:
+  ambio_net:
+    driver: bridge
+```
+
+**Internal DNS Resolution:**
+- Backend can connect to Redis via `redis:6379`
+- Bot service can call backend via `backend:3000`
+- Services are isolated from external networks
+
+## Development Overrides
+
+The `docker-compose.override.yml` enables hot-reload for local development:
+
+```yaml
+services:
+  backend:
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./Backend/web-ambiotec/src:/usr/src/app/src
+      - ./Backend/web-ambiotec/.env:/usr/src/app/.env
+```
+
+<Note>
+`CHOKIDAR_USEPOLLING=true` ensures file watching works correctly in Docker on all platforms.
+</Note>
+
+## Useful Commands
+
+### Service Management
+
+<CodeGroup>
+```bash View logs
+# All services
+docker-compose logs -f
+
+# Specific service
+docker-compose logs -f backend
+
+# Last 100 lines
+docker-compose logs --tail=100 backend
+```
+
+```bash Restart services
+# All services
+docker-compose restart
+
+# Specific service
+docker-compose restart backend
+
+# Rebuild and restart
+docker-compose up -d --build backend
+```
+
+```bash Stop and remove
+# Stop all services
+docker-compose down
+
+# Stop and remove volumes
+docker-compose down -v
+
+# Stop and remove images
+docker-compose down --rmi all
+```
+
+```bash Execute commands
+# Open shell in backend
+docker-compose exec backend sh
+
+# Run npm command
+docker-compose exec backend npm run test
+
+# Access Redis CLI
+docker-compose exec redis redis-cli
+```
+</CodeGroup>
+
+### Inspect and Debug
+
+```bash
+# View service details
+docker-compose ps
+
+# Check resource usage
+docker stats
+
+# Inspect network
+docker network inspect source_ambio_net
+
+# View service environment
+docker-compose config
+```
+
+## Building and Publishing Images
+
+### Build Production Images
+
+```bash
+# Backend
+docker build -f Backend/web-ambiotec/Dockerfile \
+  -t alvarosp24/ambiotec-backend:prod \
+  Backend/web-ambiotec
+
+# GPT Bot
+docker build -f Backend/gpt4-ambiotec-bot/Dockerfile \
+  -t alvarosp24/gpt4-ambiotec-bot:prod \
+  Backend/gpt4-ambiotec-bot
+```
+
+### Tag and Push to Docker Hub
+
+```bash
+# Tag images
+docker tag alvarosp24/ambiotec-backend:prod alvarosp24/ambiotec-backend:latest
+docker tag alvarosp24/gpt4-ambiotec-bot:prod alvarosp24/gpt4-ambiotec-bot:latest
+
+# Login to Docker Hub
+docker login
+
+# Push images
+docker push alvarosp24/ambiotec-backend:prod
+docker push alvarosp24/ambiotec-backend:latest
+docker push alvarosp24/gpt4-ambiotec-bot:prod
+docker push alvarosp24/gpt4-ambiotec-bot:latest
+```
+
+## Troubleshooting
+
+### Service won't start
+
+**Symptom:** Container exits immediately after starting
+
+```bash
+# Check logs for errors
+docker-compose logs backend
+
+# Verify environment variables
+docker-compose exec backend env | grep PG_
+
+# Test database connectivity
+docker-compose exec backend node -e "console.log(process.env.PG_HOST)"
+```
+
+### Port already in use
+
+**Symptom:** `Error: bind: address already in use`
+
+```bash
+# Find process using port
+lsof -i :3000
+
+# Kill process or change port in docker-compose.yml
+ports:
+  - "3001:3000"  # Map to different host port
+```
+
+### Hot-reload not working
+
+**Symptom:** Code changes don't trigger restart
+
+<Steps>
+  <Step title="Ensure docker-compose.override.yml is present">
+    The override file should mount source directories.
+  </Step>
+  
+  <Step title="Verify CHOKIDAR_USEPOLLING is set">
+    ```bash
+    docker-compose exec backend env | grep CHOKIDAR
+    ```
+  </Step>
+  
+  <Step title="Check nodemon configuration">
+    Verify `nodemon.json` exists in the backend directory.
+  </Step>
+</Steps>
+
+### Redis connection issues
+
+**Symptom:** `Error: Redis connection refused`
+
+```bash
+# Verify Redis is running
+docker-compose ps redis
+
+# Test Redis connectivity
+docker-compose exec redis redis-cli ping
+# Expected: PONG
+
+# Check backend can reach Redis
+docker-compose exec backend ping redis
+
+# Verify REDIS_HOST environment variable
+docker-compose exec backend env | grep REDIS_HOST
+# Should be: redis (not localhost)
+```
+
+### Out of disk space
+
+**Symptom:** Build fails or containers won't start
+
+```bash
+# Remove unused Docker resources
+docker system prune -a
+
+# Remove old volumes
+docker volume prune
+
+# Check disk usage
+docker system df
+```
+
+### Container memory issues
+
+```bash
+# Check memory usage
+docker stats --no-stream
+
+# Increase Docker memory limit (Docker Desktop)
+# Settings > Resources > Memory > 4GB or higher
+
+# Add memory limit to service (optional)
+services:
+  backend:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/deployment/environment-variables">
+    Configure required environment variables for all services
+  </Card>
+  <Card title="Database Setup" icon="database" href="/deployment/database-setup">
+    Initialize PostgreSQL database with schemas and seed data
+  </Card>
+</CardGroup>

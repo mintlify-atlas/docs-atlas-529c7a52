@@ -1,0 +1,421 @@
+---
+title: 'Create Service Request'
+api: 'POST /api/serviceRequests/createServiceRequest'
+description: 'Create a new service request with automatic vendor assignment and notifications'
+---
+
+## Overview
+
+Creates a new service request in the system. The endpoint handles:
+- Request creation with full contact and service details
+- Automatic or manual vendor assignment
+- Multi-channel notifications (email, WhatsApp, push, web)
+- Address geocoding and validation
+- SLA tracking initialization
+
+## Request Body
+
+### Core Fields
+
+<ParamField body="request_id" type="integer" optional>
+  If provided, updates an existing request instead of creating new one
+</ParamField>
+
+<ParamField body="customer_id" type="integer" optional>
+  Customer ID if request is for an existing customer
+</ParamField>
+
+<ParamField body="applicant_name" type="string" required>
+  Full name of the person requesting the service
+</ParamField>
+
+<ParamField body="service_type" type="integer" required>
+  Service type ID (e.g., PTAR installation, maintenance, etc.)
+</ParamField>
+
+<ParamField body="address" type="string" required>
+  Service delivery address (plain text)
+</ParamField>
+
+<ParamField body="department" type="integer" required>
+  Department ID for the service location
+</ParamField>
+
+### Contact Information
+
+<ParamField body="email" type="string" optional>
+  Contact email address
+</ParamField>
+
+<ParamField body="whatsapp" type="string" optional>
+  WhatsApp number in international format (e.g., +502 5555-1234)
+</ParamField>
+
+<ParamField body="phone" type="string" optional>
+  Phone number (required if whatsapp is not provided)
+</ParamField>
+
+<ParamField body="ext" type="string" optional>
+  Phone extension number
+</ParamField>
+
+### Address Object
+
+<ParamField body="addressObj" type="object" optional>
+  Structured address information from geocoding
+  
+  <ParamField body="address_formatted" type="string">
+    Formatted address string
+  </ParamField>
+  
+  <ParamField body="address_place_id" type="string">
+    Google Maps Place ID
+  </ParamField>
+  
+  <ParamField body="description" type="string">
+    Address description
+  </ParamField>
+  
+  <ParamField body="lat" type="number">
+    Latitude coordinate
+  </ParamField>
+  
+  <ParamField body="lng" type="number">
+    Longitude coordinate
+  </ParamField>
+  
+  <ParamField body="address_components" type="object">
+    Detailed address components from geocoding API
+  </ParamField>
+</ParamField>
+
+### Additional Fields
+
+<ParamField body="requested_delivery_date" type="string" optional>
+  Requested delivery date in ISO 8601 format
+</ParamField>
+
+<ParamField body="comments" type="string" optional>
+  Additional comments or special instructions
+</ParamField>
+
+<ParamField body="company_name" type="string" optional>
+  Company name if applicable
+</ParamField>
+
+<ParamField body="tax_id" type="string" optional>
+  Tax ID (NIT) of the applicant
+</ParamField>
+
+<ParamField body="vendor_id" type="integer" optional>
+  Manually assign request to specific vendor (overrides automatic assignment)
+</ParamField>
+
+<ParamField body="changed_by" type="integer" optional>
+  User ID creating/updating the request
+</ParamField>
+
+<ParamField body="change_reason" type="string" optional>
+  Reason for creating/updating (used for audit trail)
+</ParamField>
+
+## Response Fields
+
+<ResponseField name="success" type="boolean" required>
+  Indicates if the request was created successfully
+</ResponseField>
+
+<ResponseField name="request" type="object" required>
+  Created request details
+  
+  <ResponseField name="request" type="object">
+    The created service request
+    
+    <ResponseField name="request_id" type="integer">
+      Unique request identifier
+    </ResponseField>
+    
+    <ResponseField name="request_uuid" type="string">
+      UUID for public tracking
+    </ResponseField>
+    
+    <ResponseField name="customer_id" type="integer">
+      Associated customer ID
+    </ResponseField>
+    
+    <ResponseField name="contact_name" type="string">
+      Contact person name
+    </ResponseField>
+    
+    <ResponseField name="contact_email" type="string">
+      Contact email
+    </ResponseField>
+    
+    <ResponseField name="contact_phone" type="string">
+      Contact phone
+    </ResponseField>
+    
+    <ResponseField name="whatsapp" type="string">
+      WhatsApp number
+    </ResponseField>
+    
+    <ResponseField name="service_type" type="integer">
+      Service type ID
+    </ResponseField>
+    
+    <ResponseField name="service_type_name" type="string">
+      Service type name
+    </ResponseField>
+    
+    <ResponseField name="department_id" type="integer">
+      Department ID
+    </ResponseField>
+    
+    <ResponseField name="department_name" type="string">
+      Department name
+    </ResponseField>
+    
+    <ResponseField name="address" type="string">
+      Service address
+    </ResponseField>
+    
+    <ResponseField name="requested_delivery_date" type="string">
+      Requested delivery date
+    </ResponseField>
+    
+    <ResponseField name="comments" type="string">
+      Additional comments
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      Creation timestamp (ISO 8601)
+    </ResponseField>
+    
+    <ResponseField name="created_by" type="integer">
+      User who created the request
+    </ResponseField>
+    
+    <ResponseField name="current_status" type="integer">
+      Initial status (typically 1 for created)
+    </ResponseField>
+    
+    <ResponseField name="company_name" type="string">
+      Company name
+    </ResponseField>
+    
+    <ResponseField name="tax_id" type="string">
+      Tax ID
+    </ResponseField>
+  </ResponseField>
+  
+  <ResponseField name="assignment" type="object">
+    Vendor assignment details
+    
+    <ResponseField name="assignment_id" type="integer">
+      Assignment record ID
+    </ResponseField>
+    
+    <ResponseField name="vendor_id" type="integer">
+      Assigned vendor user ID
+    </ResponseField>
+    
+    <ResponseField name="vendor_name" type="string">
+      Vendor full name
+    </ResponseField>
+    
+    <ResponseField name="vendor_email" type="string">
+      Vendor email address
+    </ResponseField>
+    
+    <ResponseField name="vendor_phone" type="string">
+      Vendor phone number
+    </ResponseField>
+    
+    <ResponseField name="assigned_at" type="string">
+      Assignment timestamp (ISO 8601)
+    </ResponseField>
+    
+    <ResponseField name="is_current" type="boolean">
+      Whether this is the current active assignment
+    </ResponseField>
+  </ResponseField>
+  
+  <ResponseField name="error" type="string">
+    Error message if creation failed
+  </ResponseField>
+</ResponseField>
+
+## Request Lifecycle
+
+When a service request is created:
+
+1. **Validation**: Required fields are validated (name, service type, address, department, contact method)
+2. **Creation**: Request is inserted via `fn_create_service_request` database function
+3. **Vendor Assignment**: 
+   - If `vendor_id` provided: Manual assignment to specified vendor
+   - Otherwise: Automatic assignment based on workload and service line
+4. **Notifications**: Multi-channel notifications sent to:
+   - **Vendor**: Email, WhatsApp, web, and push notifications with request details
+   - **Client**: Email or WhatsApp confirmation with tracking link
+5. **Status**: Initial status set to 1 (Created)
+
+## Notification Templates
+
+### Vendor Notification (WhatsApp)
+Template: `nueva_solicitud_de_servicio`
+- Request ID
+- Service type
+- Contact name and phone
+- Service address
+- Requested date
+- Tracking link button
+
+### Client Notification (WhatsApp)
+Template: `solicitud_recibida_cliente` (requires HTTPS logo URL)
+- Client name
+- Request ID
+- Service type
+- Requested date
+- Vendor contact email
+
+### Email Notifications
+Both vendor and client receive HTML emails with:
+- Request details table
+- Call-to-action button to view request
+- Next steps information
+
+## Example Request
+
+```bash
+curl -X POST https://api.ambiotec-sa.com/api/serviceRequests/createServiceRequest \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "applicant_name": "María González",
+    "service_type": 1,
+    "address": "5a Avenida 12-34 Zona 9, Guatemala",
+    "department": 5,
+    "email": "maria.gonzalez@example.com",
+    "phone": "+502 2234-5678",
+    "whatsapp": "+502 5555-9876",
+    "company_name": "Industrias Ejemplo S.A.",
+    "tax_id": "98765432-1",
+    "requested_delivery_date": "2026-04-20T00:00:00Z",
+    "comments": "Requiere instalación urgente",
+    "changed_by": 42,
+    "addressObj": {
+      "address_formatted": "5a Avenida 12-34, Zona 9, Guatemala, Guatemala",
+      "address_place_id": "ChIJXZSrXXb3YI8RYV4hnz7K7Y4",
+      "description": "5a Avenida 12-34 Zona 9",
+      "lat": 14.6099,
+      "lng": -90.5252,
+      "address_components": {
+        "street_number": "12-34",
+        "route": "5a Avenida",
+        "locality": "Guatemala",
+        "administrative_area_level_1": "Guatemala",
+        "country": "Guatemala"
+      }
+    }
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "success": true,
+  "request": {
+    "fn_create_service_request": {
+      "request": {
+        "request_id": 12346,
+        "request_uuid": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
+        "customer_id": null,
+        "contact_name": "María González",
+        "contact_email": "maria.gonzalez@example.com",
+        "contact_phone": "+502 2234-5678",
+        "whatsapp": "+502 5555-9876",
+        "service_type": 1,
+        "service_type_name": "PTAR Installation",
+        "department_id": 5,
+        "department_name": "Guatemala",
+        "address": "5a Avenida 12-34, Zona 9, Guatemala, Guatemala",
+        "requested_delivery_date": "2026-04-20T00:00:00Z",
+        "comments": "Requiere instalación urgente",
+        "created_at": "2026-03-03T10:30:45Z",
+        "created_by": 42,
+        "current_status": 1,
+        "company_name": "Industrias Ejemplo S.A.",
+        "tax_id": "98765432-1"
+      },
+      "assignment": {
+        "assignment_id": 789,
+        "vendor_id": 25,
+        "vendor_name": "Carlos Méndez",
+        "vendor_email": "carlos.mendez@ambiotec-sa.com",
+        "vendor_phone": "+502 5551-2345",
+        "assigned_at": "2026-03-03T10:30:45Z",
+        "is_current": true
+      }
+    }
+  }
+}
+```
+
+## Error Responses
+
+### 400 Bad Request - Missing Required Fields
+
+```json
+{
+  "error": "applicant_name es obligatorio"
+}
+```
+
+```json
+{
+  "error": "service_type es obligatorio"
+}
+```
+
+```json
+{
+  "error": "address es obligatorio"
+}
+```
+
+```json
+{
+  "error": "department es obligatorio"
+}
+```
+
+```json
+{
+  "error": "Debe enviar al menos uno: phone o whatsapp"
+}
+```
+
+### 500 Internal Server Error
+
+```json
+{
+  "error": "Error al crear la solicitud de servicio"
+}
+```
+
+## Notes
+
+- **Contact Requirement**: At least one of `phone` or `whatsapp` must be provided
+- **Vendor Assignment**: If `vendor_id` is not specified, the system automatically assigns a vendor based on service line and workload distribution
+- **Manual Assignment**: When `vendor_id` is provided, the request is assigned to that specific vendor using `fn_reassign_seller`
+- **Geocoding**: The `addressObj` should contain geocoded address information for better location tracking
+- **Notifications**: 
+  - Vendor receives notifications via email, WhatsApp (if phone available), web, and push
+  - Client receives email (if provided) or WhatsApp notification
+  - System sends copy of vendor email to `gerencia.sistemas@ambiotec-sa.com`
+- **WhatsApp Requirements**: 
+  - Client WhatsApp notification requires `WHATSAPP_BRAND_LOGO_URL` to be configured with HTTPS URL
+  - Templates must be pre-approved in WhatsApp Business API
+- **Tracking**: Each request gets a UUID for public tracking via `/window-tracking/{request_uuid}` endpoint
+- **Audit Trail**: Use `changed_by` and `change_reason` for audit logging

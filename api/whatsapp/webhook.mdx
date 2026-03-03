@@ -1,0 +1,203 @@
+---
+title: 'WhatsApp Webhook'
+description: 'Receive and verify WhatsApp webhooks from Meta Cloud API'
+---
+
+## Webhook Verification
+
+Meta requires webhook verification during setup. Your endpoint must respond to GET requests with the challenge parameter.
+
+<CodeGroup>
+```bash GET /api/whatsapp/webhook
+curl -X GET "https://your-api.com/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=YOUR_VERIFY_TOKEN&hub.challenge=CHALLENGE_STRING"
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="hub.mode" type="string" required>
+  Must be `subscribe` for verification
+</ParamField>
+
+<ParamField query="hub.verify_token" type="string" required>
+  Verification token configured in your environment (`WHATSAPP_VERIFY_TOKEN`)
+</ParamField>
+
+<ParamField query="hub.challenge" type="string" required>
+  Random string from Meta that must be returned in the response
+</ParamField>
+
+### Response
+
+Returns the challenge string with status 200 if verification succeeds, or 403 if token doesn't match.
+
+<Warning>
+  The verify token must match the `WHATSAPP_VERIFY_TOKEN` environment variable. Default value: `ambiotec_whatsapp_verify_token_2026`
+</Warning>
+
+---
+
+## Receive Webhook Events
+
+Receive incoming WhatsApp messages and status updates from Meta.
+
+<CodeGroup>
+```bash POST /api/whatsapp/webhook
+curl -X POST https://your-api.com/api/whatsapp/webhook \
+  -H "Content-Type: application/json" \
+  -d '{
+    "object": "whatsapp_business_account",
+    "entry": [
+      {
+        "id": "WHATSAPP_BUSINESS_ACCOUNT_ID",
+        "changes": [
+          {
+            "value": {
+              "messaging_product": "whatsapp",
+              "metadata": {
+                "display_phone_number": "15550001234",
+                "phone_number_id": "123456789"
+              },
+              "contacts": [
+                {
+                  "profile": {
+                    "name": "John Doe"
+                  },
+                  "wa_id": "50212345678"
+                }
+              ],
+              "messages": [
+                {
+                  "from": "50212345678",
+                  "id": "wamid.HBgNNTA...",
+                  "timestamp": "1234567890",
+                  "type": "text",
+                  "text": {
+                    "body": "Hello, I need support"
+                  }
+                }
+              ]
+            },
+            "field": "messages"
+          }
+        ]
+      }
+    ]
+  }'
+```
+</CodeGroup>
+
+### Webhook Payload Structure
+
+<ParamField body="object" type="string" required>
+  Must be `whatsapp_business_account`
+</ParamField>
+
+<ParamField body="entry" type="array" required>
+  Array of webhook entries
+  <ParamField body="entry[].changes" type="array">
+    Array of changes
+    <ParamField body="changes[].field" type="string">
+      Event type (e.g., `messages`)
+    </ParamField>
+    <ParamField body="changes[].value" type="object">
+      Event data containing messages, contacts, and statuses
+    </ParamField>
+  </ParamField>
+</ParamField>
+
+### Message Types Supported
+
+<ResponseField name="text" type="object">
+  Text messages with `body` field
+</ResponseField>
+
+<ResponseField name="image" type="object">
+  Images with `id`, `mime_type`, and optional `caption`
+</ResponseField>
+
+<ResponseField name="document" type="object">
+  Documents with `id`, `mime_type`, `filename`, and optional `caption`
+</ResponseField>
+
+<ResponseField name="audio" type="object">
+  Audio files with `id` and `mime_type`
+</ResponseField>
+
+<ResponseField name="video" type="object">
+  Videos with `id`, `mime_type`, and optional `caption`
+</ResponseField>
+
+<ResponseField name="location" type="object">
+  Location data with `latitude`, `longitude`, `name`, and `address`
+</ResponseField>
+
+### Status Update Payload
+
+```json
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "changes": [
+        {
+          "value": {
+            "statuses": [
+              {
+                "id": "wamid.HBgNNTA...",
+                "status": "delivered",
+                "timestamp": "1234567890",
+                "recipient_id": "50212345678"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Status Values
+
+- `sent` - Message sent to Meta servers
+- `delivered` - Message delivered to recipient's device
+- `read` - Message read by recipient
+- `failed` - Message failed to send
+
+### Response
+
+Always returns `200 OK` to acknowledge receipt. Processing happens asynchronously.
+
+<Warning>
+  **Important**: You must respond with `200 OK` quickly (within 20 seconds) or Meta will retry the webhook delivery. All processing is done asynchronously after responding.
+</Warning>
+
+### Webhook Processing
+
+The webhook automatically:
+1. Logs all incoming webhooks to `whatsapp_webhook_logs` table
+2. Creates or updates conversations for new contacts
+3. Saves messages to the database
+4. Updates message delivery statuses
+5. Notifies assigned users of new messages
+
+### Security Considerations
+
+<Warning>
+  This endpoint does NOT verify webhook signatures. In production, implement signature verification using the `X-Hub-Signature-256` header:
+
+  ```javascript
+  const crypto = require('crypto');
+  const signature = req.headers['x-hub-signature-256'];
+  const hash = crypto
+    .createHmac('sha256', process.env.WHATSAPP_APP_SECRET)
+    .update(JSON.stringify(req.body))
+    .digest('hex');
+  
+  if (`sha256=${hash}` !== signature) {
+    return res.sendStatus(403);
+  }
+  ```
+</Warning>
